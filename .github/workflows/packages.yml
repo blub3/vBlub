@@ -1,0 +1,38 @@
+# Unsigned packages for testing, started by hand. They stay with the run, where
+# everybody who sees the repository can get them. macOS is built on a Mac with packages/make.py.
+name: Packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        # An old Ubuntu, because programs do not run with an older glibc than here
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libasound2-dev libudev-dev
+      # packages/make.py knows their checksums.
+      - name: Fetch OpenBIOS and its source
+        shell: bash
+        run: |
+          mkdir openbios
+          curl -sSfL --retry 3 -o openbios/openbios-ppc \
+            https://raw.githubusercontent.com/qemu/qemu/ae35f033b874c627d81d51070187fbf55f0bf1a7/pc-bios/openbios-ppc
+          curl -sSfL --retry 3 -o openbios/openbios-source.tar.gz \
+            https://codeload.github.com/openbios/openbios/tar.gz/c3a19c1e54977a53027d6232050e1e3e39a98a1b
+      - run: python packages/make.py --openbios openbios --out packages/out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: packages/out/*
+          if-no-files-found: error
+          retention-days: 7

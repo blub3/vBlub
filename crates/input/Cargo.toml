@@ -1,0 +1,24 @@
+[package]
+name = "vblub-input"
+description = "Keyboard and mouse of the host for a guest in a window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+vblub-control = { path = "../control" }
+winit = "0.30.13"
+
+# To take the whole keyboard and to hear of the mouse on X11. winit uses it, too.
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1.7", features = ["event"] }
+x11rb = { version = "0.13.2", default-features = false, features = ["xinput", "xkb"] }
+
+# To read what the mouse tells Windows. winit uses it, too.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging"] }
+
+[lints]
+workspace = true

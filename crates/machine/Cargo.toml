@@ -1,0 +1,21 @@
+[package]
+name = "vblub-machine"
+description = "Power Mac board model for vBlub"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+vblub-jit = { path = "../jit" }
+vblub-net = { path = "../net" }
+vblub-ppc = { path = "../ppc" }
+vblub-radeon = { path = "../radeon" }
+vblub-state = { path = "../state" }
+
+[dev-dependencies]
+vblub-radeon-vulkan = { path = "../radeon-vulkan" }
+
+[lints]
+workspace = true

@@ -1,0 +1,16 @@
+/target/
+.DS_Store
+
+# Never commit system software, firmware or disk images
+/images/
+/roms
+/roms.nosync/
+*.iso
+*.cdr
+*.dmg
+*.toast
+*.img
+*.rom
+/mac-pictures.nosync/
+/real-macs.nosync/
+__pycache__/

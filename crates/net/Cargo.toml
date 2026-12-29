@@ -1,0 +1,18 @@
+[package]
+name = "vblub-net"
+description = "Networks for vBlub's network card"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+getrandom = "0.4"
+if-addrs = "0.16"
+smoltcp = { version = "0.14", default-features = false, features = ["alloc", "medium-ip", "proto-ipv4", "socket-tcp"] }
+socket2 = "0.6"
+vblub-state = { path = "../state" }
+
+[lints]
+workspace = true

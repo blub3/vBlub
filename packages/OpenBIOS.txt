@@ -1,0 +1,18 @@
+OpenBIOS, the firmware for new machines
+
+"openbios-ppc", beside the program vblub, is OpenBIOS 1.1 for PowerPC. It is a
+separate program that runs inside the emulated machine. Its authors publish it
+under the GNU General Public License, version 2; see COPYING.txt. It comes
+without any warranty. vBlub itself has another licence.
+
+Home      https://www.openbios.org
+Image     unchanged as in QEMU 9.2.0, pc-bios/openbios-ppc. QEMU's developers
+          built it on 24 September 2024 from the source below.
+Source    openbios-source.tar.gz in this folder, complete and unchanged:
+          https://github.com/openbios/openbios, commit
+          c3a19c1e54977a53027d6232050e1e3e39a98a1b
+Building  is described in the README of the source. It needs a compiler for
+          PowerPC and "toke" from the package fcode-utils.
+
+You can use another firmware: choose its file for a new machine, or in the
+settings of a machine that is off.

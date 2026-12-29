@@ -1,0 +1,19 @@
+[package]
+name = "vblub-radeon-vulkan"
+description = "Draws with Vulkan what vBlub's Radeon 9700 is told to draw"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+ash = { version = "0.38", default-features = false, features = ["loaded"] }
+vblub-radeon = { path = "../radeon" }
+
+[dev-dependencies]
+vblub-ppc = { path = "../ppc" }
+vblub-state = { path = "../state" }
+
+[lints]
+workspace = true

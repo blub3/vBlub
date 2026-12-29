@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD polkit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<!-- For the window that asks for the password. usb-helper.sh puts it where polkit looks. -->
+<policyconfig>
+  <vendor>vBlub</vendor>
+  <vendor_url>https://github.com/blub3/vBlub</vendor_url>
+  <action id="io.github.blub3.vblub.usb">
+    <description>Give a USB device of this computer to a machine</description>
+    <message>vBlub wants to give a USB device of this computer to a machine</message>
+    <message xml:lang="de">vBlub möchte ein USB-Gerät dieses Computers an eine Maschine geben</message>
+    <defaults>
+      <!-- Only for the person at the screen, and each time anew: no "keep" -->
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/vblub/vblub-usb</annotate>
+  </action>
+</policyconfig>

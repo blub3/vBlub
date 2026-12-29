@@ -1,0 +1,36 @@
+[package]
+name = "vblub-app"
+description = "Interface for several vBlub machines"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+egui = { version = "0.38.1", default-features = false, features = ["default_fonts"] }
+egui-wgpu = { version = "0.38.1", default-features = false, features = ["wayland", "winit", "x11"] }
+egui-winit = { version = "0.38.1", default-features = false, features = ["accesskit", "clipboard", "wayland", "x11"] }
+# Game controllers
+gilrs = "0.11.2"
+# For the logo
+png = "0.18"
+pollster = "1"
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
+vblub-control = { path = "../control" }
+vblub-input = { path = "../input" }
+vblub-manager = { path = "../manager" }
+wgpu = { version = "30", default-features = false, features = ["dx12", "metal", "std", "vulkan", "wgsl"] }
+winit = "0.30.13"
+
+[dev-dependencies]
+egui_kittest = { version = "0.38.1", default-features = false, features = ["wgpu"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# It also plays the machine that its tests start, so it needs its own `main`.
+[[test]]
+name = "app"
+harness = false
+
+[lints]
+workspace = true

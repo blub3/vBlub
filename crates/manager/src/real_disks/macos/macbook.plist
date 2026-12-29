@@ -1,0 +1,1210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IONVMeBlockStorageDevice</string>
+<key>IORegistryEntryName</key>
+<string>IONVMeBlockStorageDevice</string>
+<key>IORegistryEntryID</key>
+<integer>4294968000</integer>
+<key>device-type</key>
+<string>Generic</string>
+<key>Protocol Characteristics</key>
+<dict>
+<key>Physical Interconnect</key>
+<string>PCI-Express</string>
+<key>Physical Interconnect Location</key>
+<string>Internal</string>
+</dict>
+<key>Device Characteristics</key>
+<dict>
+<key>Vendor Name</key>
+<string></string>
+<key>Product Name</key>
+<string>APPLE SSD MADE-UP</string>
+<key>Serial Number</key>
+<string>MADE-UP</string>
+</dict>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryName</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryID</key>
+<integer>4294968001</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>APPLE SSD MADE-UP Media</string>
+<key>IORegistryEntryID</key>
+<integer>4294968002</integer>
+<key>BSD Name</key>
+<string>disk0</string>
+<key>Size</key>
+<integer>400000000000</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>GUID_partition_scheme</string>
+<key>Content Hint</key>
+<string></string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968003</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryName</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968004</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>EFI System Partition</string>
+<key>IORegistryEntryID</key>
+<integer>4294968005</integer>
+<key>BSD Name</key>
+<string>disk0s1</string>
+<key>Size</key>
+<integer>314572800</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>C12A7328-F81F-11D2-BA4B-00A0C93EC93B</string>
+<key>Content Hint</key>
+<string>C12A7328-F81F-11D2-BA4B-00A0C93EC93B</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<false/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968007</integer>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Made-up 2</string>
+<key>IORegistryEntryID</key>
+<integer>4294968006</integer>
+<key>BSD Name</key>
+<string>disk0s2</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968008</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968009</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryID</key>
+<integer>4294968010</integer>
+<key>BSD Name</key>
+<string>disk1</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968011</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryID</key>
+<integer>4294968012</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Made-up</string>
+<key>IORegistryEntryID</key>
+<integer>4294968013</integer>
+<key>BSD Name</key>
+<string>disk1s1</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968019</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSSnapshot</string>
+<key>IORegistryEntryName</key>
+<string>com.apple.os.update-0000000000000000000000000000000000000000000000000000000000000000</string>
+<key>IORegistryEntryID</key>
+<integer>4294968025</integer>
+<key>BSD Name</key>
+<string>disk1s1s1</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968026</integer>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Preboot</string>
+<key>IORegistryEntryID</key>
+<integer>4294968014</integer>
+<key>BSD Name</key>
+<string>disk1s2</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968020</integer>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Recovery</string>
+<key>IORegistryEntryID</key>
+<integer>4294968015</integer>
+<key>BSD Name</key>
+<string>disk1s3</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<false/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968021</integer>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>VM</string>
+<key>IORegistryEntryID</key>
+<integer>4294968016</integer>
+<key>BSD Name</key>
+<string>disk1s4</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968022</integer>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Made-up - Data</string>
+<key>IORegistryEntryID</key>
+<integer>4294968017</integer>
+<key>BSD Name</key>
+<string>disk1s5</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968023</integer>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Update</string>
+<key>IORegistryEntryID</key>
+<integer>4294968018</integer>
+<key>BSD Name</key>
+<string>disk1s6</string>
+<key>Size</key>
+<integer>399685382144</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968024</integer>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryName</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryID</key>
+<integer>4294968027</integer>
+<key>device-type</key>
+<string>Generic</string>
+<key>Protocol Characteristics</key>
+<dict>
+<key>Physical Interconnect</key>
+<string>Virtual Interface</string>
+<key>Physical Interconnect Location</key>
+<string>File</string>
+</dict>
+<key>Device Characteristics</key>
+<dict>
+<key>Vendor Name</key>
+<string>Apple</string>
+<key>Product Name</key>
+<string>Disk Image</string>
+<key>Serial Number</key>
+<string>MADE-UP</string>
+</dict>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryName</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968028</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryName</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryID</key>
+<integer>4294968029</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Apple Disk Image Media</string>
+<key>IORegistryEntryID</key>
+<integer>4294968030</integer>
+<key>BSD Name</key>
+<string>disk2</string>
+<key>Size</key>
+<integer>12288034304</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>GUID_partition_scheme</string>
+<key>Content Hint</key>
+<string></string>
+<key>Preferred Block Size</key>
+<integer>512</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968031</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryName</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968032</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Made-up 1</string>
+<key>IORegistryEntryID</key>
+<integer>4294968033</integer>
+<key>BSD Name</key>
+<string>disk2s1</string>
+<key>Size</key>
+<integer>12288000000</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>512</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968034</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968035</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryID</key>
+<integer>4294968036</integer>
+<key>BSD Name</key>
+<string>disk3</string>
+<key>Size</key>
+<integer>12288000000</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968037</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryID</key>
+<integer>4294968038</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Made-up 1 Simulator</string>
+<key>IORegistryEntryID</key>
+<integer>4294968039</integer>
+<key>BSD Name</key>
+<string>disk3s1</string>
+<key>Size</key>
+<integer>12288000000</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968040</integer>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryName</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryID</key>
+<integer>4294968041</integer>
+<key>device-type</key>
+<string>Generic</string>
+<key>Protocol Characteristics</key>
+<dict>
+<key>Physical Interconnect</key>
+<string>Virtual Interface</string>
+<key>Physical Interconnect Location</key>
+<string>File</string>
+</dict>
+<key>Device Characteristics</key>
+<dict>
+<key>Vendor Name</key>
+<string>Apple</string>
+<key>Product Name</key>
+<string>Disk Image</string>
+<key>Serial Number</key>
+<string>MADE-UP</string>
+</dict>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryName</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968042</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryName</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryID</key>
+<integer>4294968043</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Apple Disk Image Media</string>
+<key>IORegistryEntryID</key>
+<integer>4294968044</integer>
+<key>BSD Name</key>
+<string>disk4</string>
+<key>Size</key>
+<integer>8192034304</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>GUID_partition_scheme</string>
+<key>Content Hint</key>
+<string></string>
+<key>Preferred Block Size</key>
+<integer>512</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968045</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryName</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968046</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Made-up 1</string>
+<key>IORegistryEntryID</key>
+<integer>4294968047</integer>
+<key>BSD Name</key>
+<string>disk4s1</string>
+<key>Size</key>
+<integer>8192000000</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>512</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968048</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968049</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryID</key>
+<integer>4294968050</integer>
+<key>BSD Name</key>
+<string>disk5</string>
+<key>Size</key>
+<integer>8192000000</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968051</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryID</key>
+<integer>4294968052</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Made-up 2 Simulator</string>
+<key>IORegistryEntryID</key>
+<integer>4294968053</integer>
+<key>BSD Name</key>
+<string>disk5s1</string>
+<key>Size</key>
+<integer>8192000000</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968054</integer>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryName</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryID</key>
+<integer>4294968055</integer>
+<key>device-type</key>
+<string>Generic</string>
+<key>Protocol Characteristics</key>
+<dict>
+<key>Physical Interconnect</key>
+<string>Virtual Interface</string>
+<key>Physical Interconnect Location</key>
+<string>File</string>
+</dict>
+<key>Device Characteristics</key>
+<dict>
+<key>Vendor Name</key>
+<string>Apple</string>
+<key>Product Name</key>
+<string>Disk Image</string>
+<key>Serial Number</key>
+<string>MADE-UP</string>
+</dict>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryName</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968056</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryName</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryID</key>
+<integer>4294968057</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Apple Disk Image Media</string>
+<key>IORegistryEntryID</key>
+<integer>4294968058</integer>
+<key>BSD Name</key>
+<string>disk6</string>
+<key>Size</key>
+<integer>4096034304</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>GUID_partition_scheme</string>
+<key>Content Hint</key>
+<string></string>
+<key>Preferred Block Size</key>
+<integer>512</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968059</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryName</key>
+<string>IOGUIDPartitionScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968060</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Made-up 1</string>
+<key>IORegistryEntryID</key>
+<integer>4294968061</integer>
+<key>BSD Name</key>
+<string>disk6s1</string>
+<key>Size</key>
+<integer>4096000000</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>7C3457EF-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>512</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968062</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainerScheme</string>
+<key>IORegistryEntryID</key>
+<integer>4294968063</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMedia</string>
+<key>IORegistryEntryID</key>
+<integer>4294968064</integer>
+<key>BSD Name</key>
+<string>disk7</string>
+<key>Size</key>
+<integer>4096000000</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>EF57347C-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<false/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968065</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSContainer</string>
+<key>IORegistryEntryID</key>
+<integer>4294968066</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolume</string>
+<key>IORegistryEntryName</key>
+<string>Made-up 3 Simulator</string>
+<key>IORegistryEntryID</key>
+<integer>4294968067</integer>
+<key>BSD Name</key>
+<string>disk7s1</string>
+<key>Size</key>
+<integer>4096000000</integer>
+<key>Whole</key>
+<false/>
+<key>Content</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Content Hint</key>
+<string>41504653-0000-11AA-AA11-00306543ECAC</string>
+<key>Preferred Block Size</key>
+<integer>4096</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>AppleAPFSVolumeBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968068</integer>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryName</key>
+<string>AppleDiskImageDevice</string>
+<key>IORegistryEntryID</key>
+<integer>4294968069</integer>
+<key>device-type</key>
+<string>Generic</string>
+<key>Protocol Characteristics</key>
+<dict>
+<key>Physical Interconnect</key>
+<string>Virtual Interface</string>
+<key>Physical Interconnect Location</key>
+<string>File</string>
+</dict>
+<key>Device Characteristics</key>
+<dict>
+<key>Vendor Name</key>
+<string>Apple</string>
+<key>Product Name</key>
+<string>Disk Image</string>
+<key>Serial Number</key>
+<string>MADE-UP</string>
+</dict>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryName</key>
+<string>DIDeviceIOUserClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968070</integer>
+</dict>
+<dict>
+<key>IOObjectClass</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryName</key>
+<string>IOBlockStorageDriver</string>
+<key>IORegistryEntryID</key>
+<integer>4294968071</integer>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMedia</string>
+<key>IORegistryEntryName</key>
+<string>Apple Disk Image Media</string>
+<key>IORegistryEntryID</key>
+<integer>4294968072</integer>
+<key>BSD Name</key>
+<string>disk8</string>
+<key>Size</key>
+<integer>4000000000</integer>
+<key>Whole</key>
+<true/>
+<key>Content</key>
+<string></string>
+<key>Content Hint</key>
+<string></string>
+<key>Preferred Block Size</key>
+<integer>512</integer>
+<key>Open</key>
+<true/>
+<key>Leaf</key>
+<true/>
+<key>IORegistryEntryChildren</key>
+<array>
+<dict>
+<key>IOObjectClass</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryName</key>
+<string>IOMediaBSDClient</string>
+<key>IORegistryEntryID</key>
+<integer>4294968073</integer>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</dict>
+</array>
+</plist>

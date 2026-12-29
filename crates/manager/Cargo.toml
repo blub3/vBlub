@@ -1,0 +1,44 @@
+[package]
+name = "vblub-manager"
+description = "Keeps several vBlub machines and runs them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# For assistants, which only take common formats
+png = "0.18"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1"
+vblub-control = { path = "../control" }
+vblub-disk = { path = "../disk" }
+vblub-mcp = { path = "../mcp" }
+vblub-net = { path = "../net" }
+vblub-sandbox = { path = "../sandbox" }
+vblub-share = { path = "../share" }
+vblub-state = { path = "../state" }
+vblub-usb = { path = "../usb" }
+vblub-vnc = { path = "../vnc" }
+
+# To share the blocks of copied disks, and to see how much space is free
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["fs"] }
+# For the local time
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_System_Time"] }
+
+# To close the window for a password, and to get an open file from another program
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1.7", features = ["net", "process"] }
+
+# It also plays the machine that its tests start, so it needs its own `main`.
+[[test]]
+name = "manager"
+harness = false
+
+[lints]
+workspace = true

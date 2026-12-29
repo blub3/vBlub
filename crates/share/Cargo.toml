@@ -1,0 +1,24 @@
+[package]
+name = "vblub-share"
+description = "A folder of the host for vBlub's guests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# For tests of other crates with the real program: see `stop_for_trial`. Nothing that people
+# get has it, and without debug assertions it does nothing.
+trials = []
+
+[dependencies]
+cap-fs-ext = { version = "4.0.3", default-features = false, features = ["std"] }
+cap-std = "4.0.3"
+vblub-net = { path = "../net" }
+
+[target."cfg(unix)".dependencies]
+rustix = { version = "1.1.7", features = ["fs", "process"] }
+
+[lints]
+workspace = true

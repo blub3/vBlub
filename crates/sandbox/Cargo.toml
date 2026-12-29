@@ -1,0 +1,27 @@
+[package]
+name = "vblub-sandbox"
+description = "Takes away from a machine's process what it does not need"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+rustix = { version = "1.1.7", features = ["fs"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1.1.7", features = ["fs", "process"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+rustix = { version = "1.1.7", features = ["fs", "mm", "net", "process", "thread"] }
+
+[lints]
+workspace = true

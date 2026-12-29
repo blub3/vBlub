@@ -1,0 +1,53 @@
+# Repeats a test of translated code that failed rarely, before the fix in
+# CodeBuffer::make_visible, on GitHub's computers with a Xeon 8573C. Started by
+# hand after changes to how code is written.
+name: Repeat
+on:
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: How long each computer repeats the test
+        default: "900"
+permissions:
+  contents: read
+jobs:
+  repeat:
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SECONDS_EACH: ${{ inputs.seconds }}
+    steps:
+      - id: processor
+        run: |
+          lscpu | grep -E 'Model|Stepping|Hypervisor|^CPU\(s\)|Flags'
+          uname -r
+          cat /sys/kernel/mm/transparent_hugepage/enabled
+          if lscpu | grep -qE 8573C; then echo intel=yes >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v7
+        if: steps.processor.outputs.intel
+      - name: Build
+        if: steps.processor.outputs.intel
+        run: |
+          rustup toolchain install
+          cargo test --locked --no-run -p vblub-machine --test saved --message-format=json |
+            jq -r 'select(.executable != null and .target.name == "saved") | .executable' > program.txt
+          test -x "$(cat program.txt)"
+      - name: Repeat
+        if: steps.processor.outputs.intel
+        run: |
+          program=$(cat program.txt)
+          cd crates/machine
+          # One after the other: with two at once, the fault nearly disappeared.
+          runs=0; failed=0; end=$((SECONDS + SECONDS_EACH))
+          while [ $SECONDS -lt $end ]; do
+            runs=$((runs + 1))
+            if ! "$program" translated > log.txt 2>&1; then
+              failed=$((failed + 1)); echo "=== run $runs"; tail -c 20000 log.txt
+            fi
+          done
+          echo "RESULT: $failed of $runs failed"
+          test "$failed" = 0

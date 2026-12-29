@@ -1,0 +1,40 @@
+[package]
+name = "vblub"
+description = "Power Mac G4 emulator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpal = "0.18.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1"
+softbuffer = "0.4.8"
+vblub-control = { path = "../control" }
+vblub-disk = { path = "../disk" }
+vblub-input = { path = "../input" }
+vblub-machine = { path = "../machine" }
+vblub-net = { path = "../net" }
+vblub-radeon-vulkan = { path = "../radeon-vulkan" }
+vblub-sandbox = { path = "../sandbox" }
+vblub-share = { path = "../share" }
+vblub-state = { path = "../state" }
+winit = "0.30.13"
+
+# For the local time
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# For the local time and for exact timers
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Media", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Time"] }
+
+[dev-dependencies]
+vblub-share = { path = "../share", features = ["trials"] }
+vblub-manager = { path = "../manager" }
+vblub-ppc = { path = "../ppc" }
+
+[lints]
+workspace = true

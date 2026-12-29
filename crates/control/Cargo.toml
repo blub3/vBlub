@@ -1,0 +1,28 @@
+[package]
+name = "vblub-control"
+description = "Messages and shared picture between a running machine and its manager, and connections between programs of the user"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+memmap2 = "0.9.12"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1"
+socket2 = "0.6"
+vblub-state = { path = "../state" }
+
+# Who owns the folder where programs meet, and who connects there; opening files
+# without waiting; and open files that go from one process to another
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1.7", features = ["fs", "net", "process", "time"] }
+
+# To end the wait of another thread, what other programs get from this one, and the
+# clock that all processes share
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_IO", "Win32_System_SystemInformation"] }
+
+[lints]
+workspace = true

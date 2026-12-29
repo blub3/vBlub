@@ -1,0 +1,32 @@
+name: CI
+# Started by hand, before a milestone. The full checks run on our own computers before each merge.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      # Some tests compare with these programs and are skipped without them.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libasound2-dev libudev-dev qemu-utils \
+            spirv-tools libvulkan1 mesa-vulkan-drivers
+          qemu-img --version
+          spirv-val --version
+          # The translator depends on it, and GitHub has several.
+          lscpu | grep 'Model name'
+          # Mesa's lavapipe is a Vulkan device without a graphics card. If it is
+          # missing, tests must fail and not be skipped.
+          echo VBLUB_VULKAN_REQUIRED=1 >> "$GITHUB_ENV"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked --no-fail-fast
