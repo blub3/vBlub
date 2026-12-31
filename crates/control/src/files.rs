@@ -19,6 +19,10 @@ const PATIENCE: Duration = Duration::from_millis(500);
 /// Exactly so long is the settings memory of a machine.
 pub const NVRAM_BYTES: u64 = 0x4000;
 
+/// Bytes of the firmware or the ROM of a card. No card has a larger one, and firmware is
+/// much smaller, but the settings of a machine from elsewhere can name a file without an end.
+pub const MAX_ROM_FILE: u64 = 16 << 20;
+
 /// Longer than any number with a sample
 const MAX_NUMBER: u64 = 128;
 
@@ -161,6 +165,12 @@ fn is_link(path: &Path) -> bool {
         .is_ok_and(|metadata| metadata.is_symlink())
 }
 
+/// Whether there is something with this name, also a link that leads nowhere. Does not look
+/// where a link leads: on Windows, that alone can tell another computer who the person is.
+pub fn is_there(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
 /// Opens a file that a machine's process writes, which may be under the control of
 /// its guest. A link could lead to any file of the user, and a pipe would wait for
 /// its other side, so both are errors.
@@ -207,7 +217,16 @@ fn open_only_file(path: &Path, options: &mut OpenOptions, follows_links: bool) -
 /// Reads all of a file that a machine's process writes, see [`open_plain`]. A longer
 /// one than `most` bytes is an error.
 pub fn read_plain(path: &Path, most: u64) -> io::Result<Vec<u8>> {
-    let file = open_plain(path, File::options().read(true))?;
+    read_most(open_plain(path, File::options().read(true))?, most)
+}
+
+/// The same for a file that the user may have chosen, see [`open_file`]. Somebody else can
+/// also have named it, and then it may have no end.
+pub fn read_file(path: &Path, most: u64) -> io::Result<Vec<u8>> {
+    read_most(open_file(path, File::options().read(true))?, most)
+}
+
+fn read_most(file: File, most: u64) -> io::Result<Vec<u8>> {
     let mut contents = Vec::new();
     file.take(most + 1).read_to_end(&mut contents)?;
     if contents.len() as u64 > most {
@@ -483,6 +502,11 @@ mod tests {
             symlink(path("precious"), path(name)).unwrap();
         }
         assert!(problem("link").to_string().contains("it is a link"));
+        assert_eq!(read_file(&path("link"), 4).unwrap(), b"1234");
+        for (name, reason) in [("link", "longer than 3"), ("pipe", "not an ordinary file")] {
+            let problem = read_file(&path(name), 3).unwrap_err();
+            assert!(problem.to_string().contains(reason), "{problem}");
+        }
         assert!(open_file(&path("link"), File::options().read(true)).is_ok());
         assert!(Number::read(&number_file(&text("link"))).is_err());
         assert!(reserve(&text("link")).unwrap_err().contains("is a link"));

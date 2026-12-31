@@ -15,7 +15,7 @@
 
 use crate::{
     layers,
-    library::{cannot, read_settings, rename, settings_version, text, write_settings},
+    library::{cannot, is_link, read_settings, rename, settings_version, text, write_settings},
     settings::Disk,
     steps::step,
 };
@@ -89,9 +89,12 @@ pub(crate) fn number_file(image: &Path) -> Result<PathBuf, String> {
 /// The name of the file with the saved machine if there is one, for those who only
 /// look
 pub(crate) fn find_state(folder: &Path) -> Option<&'static str> {
+    // Somebody else can have made a link of the folder, and no machine starts with one.
+    let has_folder = !is_link(&folder.join(FOLDER));
     [STATE, START, OLD_STATE]
         .into_iter()
-        .find(|name| folder.join(name).exists())
+        .filter(|name| has_folder || *name != STATE)
+        .find(|name| files::is_there(&folder.join(name)))
 }
 
 /// Fails while the process of a machine still saves it, although its manager is gone.

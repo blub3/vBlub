@@ -7,12 +7,15 @@ use std::{
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
 };
+use vblub_control::files;
 
 /// Of the files in the folder that somebody chose. Whoever takes a whole drive
 /// does not wait forever.
 const MAX_FILES: usize = 20_000;
 /// Folders below that one
 const MAX_DEPTH: usize = 3;
+/// Where a library has its machines
+const OF_LIBRARY: [&str; 2] = ["machines", "trash"];
 /// As large as `vblub` takes them
 const SIZES: std::ops::RangeInclusive<u64> = 2048..=16 << 20;
 
@@ -26,11 +29,12 @@ pub struct CardRom {
 /// not one for Macs: that has a program in Open Firmware's language (PCI Local Bus
 /// Specification 2.2, section 6.3.1).
 pub fn card_of(rom: &Path) -> Option<Graphics> {
-    let size = rom.metadata().ok().filter(|data| data.is_file())?.len();
+    // Links are fine: the person has put them there.
+    let mut file = files::open_file(rom, File::options().read(true)).ok()?;
+    let size = file.metadata().ok()?.len();
     if !size.is_power_of_two() || !SIZES.contains(&size) {
         return None;
     }
-    let mut file = File::open(rom).ok()?;
     let mut start = [0; 0x1a];
     file.read_exact(&mut start).ok()?;
     if !start.starts_with(&[0x55, 0xaa]) {
@@ -57,11 +61,18 @@ pub fn find_roms(folder: &Path) -> Vec<CardRom> {
     for _ in 0..=MAX_DEPTH {
         let mut below = Vec::new();
         for folder in folders {
-            let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+            let entries = fs::read_dir(&folder).into_iter().flatten().flatten();
             let mut paths: Vec<PathBuf> = entries.take(left).map(|entry| entry.path()).collect();
             left -= paths.len();
             paths.sort();
+            let is_library = folder.join("library.lock").symlink_metadata().is_ok();
             for path in paths {
+                // Machines are none of the person's ROMs. One from elsewhere can have links,
+                // and on Windows, a look at where they lead can send a password to another
+                // computer.
+                if is_library && OF_LIBRARY.iter().any(|own| path.ends_with(own)) {
+                    continue;
+                }
                 // Links could lead in a circle, so only those to files count.
                 if path.symlink_metadata().is_ok_and(|data| data.is_dir()) {
                     below.push(path);
@@ -108,9 +119,18 @@ mod tests {
         let mut wild = rom([0x44, 0x4e], 1);
         wild[0x18..0x1a].copy_from_slice(&[0xff, 0xff]);
         write("wild.rom", &wild);
+        // Of a library, only what is not in its machines
+        for name in ["machines/mac", "trash/mac", "roms"] {
+            fs::create_dir_all(folder.join("vblub").join(name)).unwrap();
+        }
+        write("vblub/library.lock", b"");
+        write("vblub/machines/mac/card", &rom([0x44, 0x4e], 1));
+        write("vblub/trash/mac/card", &rom([0x44, 0x4e], 1));
+        write("vblub/roms/card", &rom([0x44, 0x4e], 1));
         let expected = [
             ("teapot.txt", Graphics::Radeon9700),
             ("a/9000", Graphics::Radeon9000),
+            ("vblub/roms/card", Graphics::Radeon9700),
             ("a/b/c/last", Graphics::Radeon9700),
         ];
         let expected = expected.map(|(name, card)| CardRom {

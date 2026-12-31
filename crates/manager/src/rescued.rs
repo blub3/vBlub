@@ -4,7 +4,7 @@
 //! have chosen the names, and one that took over the process can have made anything there.
 
 use crate::{
-    library::{Entry, cannot, free_place, rename},
+    library::{Entry, cannot, free_place, is_link, rename},
     run,
     share_notices::{self, plain},
 };
@@ -196,7 +196,10 @@ impl Entry {
     fn look_for_rescued(&self) -> Result<Option<(PathBuf, Vec<String>)>, String> {
         let [place, spare] = [FOLDER, run::SPARE].map(|name| self.folder.join(name));
         let names = |place: &Path| names(place).map_err(cannot("read", place));
-        let (mut rescued, mut waiting) = (names(&place)?, names(&spare)?);
+        // What a link leads to is no part of the machine, and stays when that is deleted.
+        let run = Some(self.folder.join(run::FOLDER)).filter(|run| !is_link(run));
+        let waiting = run.map(|_| names(&spare)).transpose()?;
+        let (mut rescued, mut waiting) = (names(&place)?, waiting.unwrap_or_default());
         waiting.retain(|name| name != UNFINISHED);
         let place = match (rescued.is_empty(), waiting.is_empty()) {
             (true, true) => return Ok(None),

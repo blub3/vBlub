@@ -84,7 +84,7 @@ impl Kept {
 /// the machine is not saved. Returns whether anything was different. It can
 /// stop anywhere and start again.
 pub(crate) fn discard(folder: &Path, settings: &Settings) -> Result<bool, String> {
-    if !settings.discards_changes || folder.join(STATE).exists() {
+    if !settings.discards_changes || files::is_there(&folder.join(STATE)) {
         return Ok(false);
     }
     // All of it, before anything changes
@@ -104,7 +104,7 @@ pub(crate) fn discard(folder: &Path, settings: &Settings) -> Result<bool, String
         }
         // A state in the trash does not fit to the disk any more.
         let number = run::number_file(&folder.join(file))?;
-        if number.exists() {
+        if files::is_there(&number) {
             layers::remove(&number)?;
             step()?;
         }
@@ -177,7 +177,7 @@ impl Library {
         if old.locked {
             return Err(LOCKED.into());
         }
-        if entry.folder.join(STATE).exists() {
+        if files::is_there(&entry.folder.join(STATE)) {
             return Err("the machine is saved; start it and switch it off first".into());
         }
         if Kept::read(&entry.folder, &old).is_ok() {

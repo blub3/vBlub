@@ -1066,6 +1066,8 @@ impl Board for Link<'_> {
                     self.parts.ring.spend(pixels.fold(0, u32::saturating_add));
                 }
                 self.host.event(event, &mut self.parts.memory);
+                let work = self.parts.memory.take_work();
+                self.parts.ring.spend(work);
             }
         }
     }

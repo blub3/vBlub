@@ -3611,7 +3611,7 @@ dependencies = [
 
 [[package]]
 name = "vblub"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "cpal",
  "libc",
@@ -3635,7 +3635,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-app"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "egui",
  "egui-wgpu",
@@ -3655,7 +3655,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-control"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "memmap2",
  "rustix 1.1.7",
@@ -3668,7 +3668,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-disk"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "crc32fast",
  "miniz_oxide 0.8.9",
@@ -3676,7 +3676,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-input"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "rustix 1.1.7",
  "vblub-control",
@@ -3687,7 +3687,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-jit"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "libc",
  "vblub-ppc",
@@ -3696,7 +3696,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-machine"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "vblub-jit",
  "vblub-net",
@@ -3708,7 +3708,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-manager"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "libc",
  "png",
@@ -3729,14 +3729,14 @@ dependencies = [
 
 [[package]]
 name = "vblub-mcp"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "vblub-net"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "getrandom",
  "if-addrs",
@@ -3747,14 +3747,14 @@ dependencies = [
 
 [[package]]
 name = "vblub-ppc"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "vblub-state",
 ]
 
 [[package]]
 name = "vblub-radeon"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "vblub-ppc",
  "vblub-state",
@@ -3762,7 +3762,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-radeon-vulkan"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "ash",
  "vblub-ppc",
@@ -3772,7 +3772,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-sandbox"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "libc",
  "rustix 1.1.7",
@@ -3781,7 +3781,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-share"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
@@ -3791,11 +3791,11 @@ dependencies = [
 
 [[package]]
 name = "vblub-state"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 
 [[package]]
 name = "vblub-usb"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "libc",
  "rustix 1.1.7",
@@ -3804,7 +3804,7 @@ dependencies = [
 
 [[package]]
 name = "vblub-vnc"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 dependencies = [
  "getrandom",
  "miniz_oxide 0.8.9",

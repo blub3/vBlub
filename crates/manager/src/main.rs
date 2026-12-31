@@ -1921,7 +1921,8 @@ impl Manager {
                 let others = machines.filter(|machine| machine.id != entry.id);
                 let others: Vec<_> = others.filter_map(|machine| machine.settings.ok()).collect();
                 self.print_wants(&entry, "until you accept it, the machine starts without");
-                for warning in entry.settings?.warnings(&others) {
+                let is_theirs = self.library.is_theirs(&entry.folder);
+                for warning in entry.settings?.warnings(&others, is_theirs) {
                     println!("warning:    {}", warning.text);
                 }
             }

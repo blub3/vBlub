@@ -1577,8 +1577,14 @@ fn strangers_are_asked_about() {
     fs::create_dir(&shared).unwrap();
     let library = Library::open(&test.folder.join("library")).unwrap();
     let firmware = test.folder.join("firmware ");
+    let rom = test.folder.join("card.rom");
+    let mut contents = [0; 0x40];
+    contents[0x18] = 0x20;
+    contents[0x20..0x28].copy_from_slice(b"PCIR\x02\x10\x66\x49");
+    fs::write(&rom, contents).unwrap();
     for name in ["Yes", "No"] {
         let settings = Settings {
+            gpu_rom: Some(rom.to_str().unwrap().into()),
             shared_folder: Some(shared.to_str().unwrap().into()),
             disk: Disk::None,
             ..Settings::new(
@@ -1601,6 +1607,9 @@ fn strangers_are_asked_about() {
     let folder_of = |app: &App, id: &str| app.model.machine(id).unwrap().share.real_folder.clone();
     assert_eq!(folder_of(&test.app, "yes"), None);
     assert_eq!(folder_of(&test.app, "no"), None);
+    // The same is true for a ROM.
+    let card_of = |app: &App, id: &str| app.model.machine(id).unwrap().graphics;
+    assert_eq!(card_of(&test.app, "yes"), Graphics::Unknown);
     test.power("yes", Power::Start);
     test.wait_for_notice("Yes comes from elsewhere and runs without");
     test.wait_for("yes", Status::Running);
@@ -1612,6 +1621,7 @@ fn strangers_are_asked_about() {
     test.wait_for_notice("From its next start on");
     test.wait(|app| !asks(app, "yes"));
     assert_eq!(folder_of(&test.app, "yes"), shared.canonicalize().ok());
+    assert_eq!(card_of(&test.app, "yes"), Graphics::Radeon9000);
     test.power("yes", Power::Suspend);
     test.wait_for("yes", Status::Suspended);
     assert!(!log().contains("--share"), "{}", log());

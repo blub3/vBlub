@@ -207,6 +207,14 @@ impl Profile {
                 "(allow file-read* file-write-create file-write-data file-write-unlink \
                  (require-all {filter} (vnode-type REGULAR-FILE)))"
             );
+            // Somebody else can have put a link in the place of a file. It has to go, or
+            // the file could never be written.
+            if matches!(what, What::File) {
+                _ = writeln!(
+                    self.text,
+                    "(allow file-write-unlink (require-all {filter} (vnode-type SYMLINK)))"
+                );
+            }
         }
         Ok(())
     }

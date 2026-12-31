@@ -307,8 +307,10 @@ fn create_screen(claim: &Claim) -> Result<(), String> {
     let mut builder = DirBuilder::new();
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-    // Windows can keep the old one while its picture is still used.
-    if cfg!(windows) && folder.is_dir() {
+    // Windows can keep the old one while its picture is still used. The process would write
+    // to wherever a link leads.
+    let is_there = || folder.symlink_metadata().is_ok_and(|it| it.is_dir());
+    if cfg!(windows) && is_there() {
         return Ok(());
     }
     builder.create(&folder).map_err(cannot("create", &folder))
@@ -354,7 +356,7 @@ impl Running {
         preferences: Option<PreferencesFile>,
         wake: impl Fn() + Send + 'static,
     ) -> Result<Self, String> {
-        let is_saved = claim.state().exists();
+        let is_saved = files::is_there(&claim.state());
         let mut running = Self::start_as_saved(claim, program, preferences, wake)?;
         if is_saved {
             running.resume()?;
@@ -1482,7 +1484,7 @@ impl Running {
     pub fn take_picture(&mut self, path: &Path) -> Result<(), String> {
         let path = std::path::absolute(path).map_err(cannot("find", path))?;
         let exists = || format!("{} is there already", path.display());
-        if path.exists() {
+        if files::is_there(&path) {
             return Err(exists());
         }
         let data = self.take_ppm()?;
@@ -1649,6 +1651,10 @@ impl Running {
             return self.power_off();
         }
         let mut result = self.save_and_end();
+        if result.is_err() && self.state == MachineState::Off {
+            // Its guest has switched it off just before it was asked.
+            return self.power_off();
+        }
         // It can have been silent before it was asked to save.
         let is_silent = result.is_err() && self.is_silent && self.input.is_some();
         if is_silent && self.only_here.is_nothing() && !self.gives_up_versions {
@@ -1785,7 +1791,7 @@ impl Running {
         remove_screen(&self.claim);
         // If this fails, the next claim does it.
         _ = run::return_state(&self.claim.folder);
-        if !self.claim.state().exists() {
+        if !files::is_there(&self.claim.state()) {
             _ = real_disks::throw_away(&self.claim.folder);
         }
         // Has no effect on a machine that was saved.

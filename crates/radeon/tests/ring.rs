@@ -319,9 +319,15 @@ fn buffers_hold_draws() {
 }
 
 /// The machine's other devices must get their turn between draws, also if those
-/// are small.
+/// are small. If they have large textures that were not there before, they need more.
 #[test]
 fn many_draws_take_several_goes() {
+    let most = [0, 1 << 20, 64 << 20, 256 << 20].map(draws_in_a_go);
+    assert_eq!(most, [16, 15, 2, 1]);
+}
+
+/// The most draws in one go, if each needs so many bytes of new textures
+fn draws_in_a_go(bytes: u64) -> usize {
     const DRAWS: usize = 40;
     let mut driver = Driver::new();
     let mut words = setup();
@@ -330,20 +336,22 @@ fn many_draws_take_several_goes() {
         words.extend(embedded(TRIANGLES, 3));
     }
     driver.store(BUFFER, &words);
+    driver.card.host.bytes = bytes;
     driver.submit(&set(
         r::CP_RB_BASE + 0x38,
         &[AGP + BUFFER, words.len() as u32],
     ));
-    let mut count = 0;
+    let (mut count, mut most) = (0, 0);
     loop {
         let new = driver.card.host.events.len() - count;
-        assert!(new <= 17, "{new} draws in one go");
+        most = most.max(new);
         count += new;
         if !go_on(&mut driver.card) {
             break;
         }
     }
     assert_eq!(count, DRAWS);
+    most
 }
 
 #[test]

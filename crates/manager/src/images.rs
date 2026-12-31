@@ -27,11 +27,21 @@ pub(crate) fn unusable(path: &Path) -> impl Fn(Error) -> String + '_ {
     move |error| format!("cannot use {}: {error}", path.display())
 }
 
-/// Opens an image for one user who writes, or several who read.
+/// Opens an image of a machine for one user who writes, or several who read. Somebody else
+/// can have made the folder, so not through a link, which could lead to any file.
 pub(crate) fn open(path: &Path, access: Access) -> Result<File, String> {
     let is_writer = access == Access::Write;
-    // Somebody else can have made the folder, and a pipe would wait for its other side.
-    let file = files::open_file(path, File::options().read(true).write(is_writer));
+    let file = files::open_plain(path, File::options().read(true).write(is_writer));
+    lock(file, path, is_writer)
+}
+
+/// The same for one that the person chose, which can be a link
+pub(crate) fn open_chosen(path: &Path) -> Result<File, String> {
+    let file = files::open_file(path, File::options().read(true));
+    lock(file, path, false)
+}
+
+fn lock(file: io::Result<File>, path: &Path, is_writer: bool) -> Result<File, String> {
     let file = file.map_err(cannot("open", path))?;
     files::lock(&file, &text(path)?, is_writer)?;
     Ok(file)
@@ -41,11 +51,11 @@ pub(crate) fn open(path: &Path, access: Access) -> Result<File, String> {
 /// read. Everything else is a raw image, or a drive of this computer.
 pub fn check_disc(path: &Path) -> Result<(), String> {
     let metadata = fs::metadata(path).map_err(cannot("read", path))?;
-    // Opening a pipe would wait for its other side.
     if !metadata.is_file() {
         return Ok(());
     }
-    let file = File::open(path).map_err(cannot("open", path))?;
+    // It could become a pipe by now, which would wait for its other side.
+    let file = files::open_file(path, File::options().read(true)).map_err(cannot("open", path))?;
     if Dmg::is_one(&file).map_err(unusable(path))? {
         Dmg::open(file).map_err(unusable(path))?;
     }
@@ -111,11 +121,15 @@ pub(crate) fn refuse_saved(path: &Path) -> Result<(), String> {
     // Beside it, too: it can be that of somebody who uses `vblub` alone.
     let beside = PathBuf::from(files::number_file(&text(path)?));
     for number in [run::number_file(path)?, beside] {
-        if number.try_exists().map_err(cannot("read", &number))? {
-            return Err(format!(
-                "a saved machine may belong to {}; start the machine and switch it off first",
-                path.display()
-            ));
+        match number.symlink_metadata() {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(cannot("read", &number)(error)),
+            Ok(_) => {
+                return Err(format!(
+                    "a saved machine may belong to {}; start the machine and switch it off first",
+                    path.display()
+                ));
+            }
         }
     }
     Ok(())
@@ -134,7 +148,7 @@ pub(crate) fn bases_to_show(path: &Path) -> Result<Vec<(PathBuf, BaseFormat)>, S
 
 /// Locks nothing.
 fn open_to_show(path: &Path) -> Result<File, String> {
-    files::open_file(path, File::options().read(true)).map_err(cannot("open", path))
+    files::open_plain(path, File::options().read(true)).map_err(cannot("open", path))
 }
 
 fn bases_with(
@@ -266,7 +280,9 @@ fn refuse_shared(base: &Path, layer: &Path) -> Result<(), String> {
         let path = item.map_err(&unreadable)?.path();
         // Windows does not let others read a file that somebody locked.
         let is_lock = path.extension() == Some(OsStr::new("lock"));
-        if is_lock || !path.is_file() || same(&path, layer).map_err(cannot("read", &path))? {
+        // An image behind a link has its base there, too.
+        let is_file = path.symlink_metadata().is_ok_and(|it| it.is_file());
+        if is_lock || !is_file || same(&path, layer).map_err(cannot("read", &path))? {
             continue;
         }
         // If it cannot be read, it might be linked.

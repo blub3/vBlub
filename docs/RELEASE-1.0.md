@@ -10,6 +10,16 @@ It contains no software of Apple or ATI. You need an installation disc of your o
 graphics card of your own. Whether your licence allows Mac OS on your computer is yours to check: Apple's licences allow Mac OS X only on
 computers of Apple, and Mac OS 9 only on those that Apple made or licensed.
 
+## New in the second beta
+
+- **Security:** a machine that somebody else prepared could use up all memory of the computer when it was started, and on Windows make
+  it contact another computer as soon as vBlub showed the machine. Now nothing that such a machine names is looked at before you
+  have accepted it. Guests with a Radeon can no longer hold vBlub up for a long time or hand the graphics driver impossible sizes.
+- Mac OS X 10.3 no longer keeps a whole processor of the computer busy while it does nothing.
+- Large textures no longer hold up the whole machine.
+- On Windows, a machine no longer loses about one of 1800 connections right after opening it.
+- A machine whose system has just switched itself off is no longer called unsaved.
+
 ## What it does
 
 - **Machines:** several at once, in groups; pause, suspend, linked and full clones, templates, and snapshots that keep open programs, too.

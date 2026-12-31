@@ -108,6 +108,7 @@ fn machine(name: &str, status: Status, memory: u32) -> Machine {
         }),
         elsewhere: None,
         unsure: None,
+        shows_rom: true,
     }
 }
 

@@ -436,6 +436,7 @@ impl Library {
     }
 
     pub fn assistants(&self, entry: &Entry) -> Result<MachineAssistants, String> {
+        refuse_link(&entry.folder)?;
         Ok(read(&entry.folder.join(FILE))?.unwrap_or_default())
     }
 

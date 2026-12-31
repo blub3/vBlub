@@ -444,6 +444,14 @@ fn saved_machine_continues_in_new_processes() {
     fs::write(&firmware, program.elf()).unwrap();
     fs::write(&disk, pattern(512_000)).unwrap();
     fs::write(&disc, pattern(204_800)).unwrap();
+    // Somebody else can have made the folder, with a link to any file of the person.
+    #[cfg(unix)]
+    let precious = {
+        let precious = folder.file("precious");
+        fs::write(&precious, b"precious").unwrap();
+        std::os::unix::fs::symlink(&precious, format!("{nvram}.new")).unwrap();
+        precious
+    };
     let options = [
         "--firmware",
         &firmware,
@@ -478,6 +486,8 @@ fn saved_machine_continues_in_new_processes() {
     let copy = fs::read(&disk).unwrap();
     assert!(copy != pattern(512_000));
     assert_eq!(fs::read(&nvram).unwrap().len(), 0x4000);
+    #[cfg(unix)]
+    assert_eq!(fs::read(&precious).unwrap(), b"precious");
 
     let restore = [&options[..], &["--restore", &first]].concat();
     let mut manager = Manager::start_ready(&restore, MachineState::Paused);
@@ -1717,6 +1727,51 @@ fn write_rom(path: &str, device: u16) {
     rom[0x18..0x24].copy_from_slice(b"\x1c\0\0\0PCIR\x02\x10\0\0");
     rom[0x22..0x24].copy_from_slice(&device.to_le_bytes());
     fs::write(path, rom).unwrap();
+}
+
+/// A machine from elsewhere can name any file as the ROM of its card, without a question.
+#[cfg(target_os = "linux")]
+#[test]
+fn files_without_an_end_are_no_roms() {
+    let folder = Folder::new();
+    let good = folder.file("elf");
+    fs::write(&good, compile_firmware("tests/guest/screen.rs").elf()).unwrap();
+    let large = folder.file("large");
+    // It has holes only.
+    fs::File::create(&large).unwrap().set_len(17 << 20).unwrap();
+    let pipe = folder.file("pipe");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let (rom, disc) = ("--gpu-rom", "--dvd");
+    for (firmware, option, file, reason) in [
+        (&good, rom, &*large, "is longer than"),
+        (&good, rom, &pipe, "not an ordinary file"),
+        (&good, rom, "/dev/zero", "not an ordinary file"),
+        (&large, rom, &good, "is longer than"),
+        (&pipe, rom, &good, "not an ordinary file"),
+        (&good, disc, &pipe, "is a pipe"),
+    ] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_vblub"));
+        command.args(["--no-window", "--memory", "1", "--firmware", firmware]);
+        command.args([option, file]);
+        let command = command.stdin(Stdio::null()).stderr(Stdio::piped());
+        let mut process = command.spawn().unwrap();
+        let start = Instant::now();
+        while process.try_wait().unwrap().is_none() {
+            if start.elapsed() > PATIENCE {
+                process.kill().unwrap();
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        let output = process.wait_with_output().unwrap();
+        let text = String::from_utf8_lossy(&output.stderr);
+        assert!(text.contains(reason), "{firmware} {file}: {text}");
+    }
 }
 
 /// Nobody reads the log, so the window has to say it. Vulkan's own variable says which

@@ -229,13 +229,16 @@ fn look(
     file: Option<&PreferencesFile>,
     known: Option<&KnownMachines>,
 ) -> Result<Vec<Machine>, String> {
-    let library = Library::open_existing(folder)?;
+    let library = Library::open_existing(folder)?.knowing(known.cloned());
     // First, because the rest leaves traces in a library that nobody has used yet. If it
     // fails, any machine can be somebody else's, and all start without what they name.
     let elsewhere = known.map(|known| known.look(&library)).transpose();
     let unsure = elsewhere.as_ref().err().cloned();
     let mut elsewhere = elsewhere.ok().flatten().unwrap_or_default();
     let machines = library.list()?.into_iter().map(|entry| {
+        if entry.is_link() {
+            return Ok(Machine::new(entry, Status::Damaged, false));
+        }
         let status = match &entry.settings {
             Err(_) if entry.newer.is_some() => Status::Newer,
             Err(_) => Status::Damaged,
@@ -272,6 +275,9 @@ fn look(
         });
         let elsewhere = elsewhere.remove(&entry.id);
         let is_theirs = elsewhere.is_none() && unsure.is_none();
+        let has_rom = |settings: &Settings| settings.gpu_rom.is_some();
+        let has_rom = entry.settings.as_ref().is_ok_and(has_rom);
+        let shows_rom = is_theirs && has_rom && library.is_theirs(&entry.folder);
         Ok(Machine {
             snapshots,
             now,
@@ -282,7 +288,7 @@ fn look(
             disk_sizes: library.disk_sizes(&entry),
             elsewhere,
             unsure: unsure.clone(),
-            ..Machine::new(entry, status)
+            ..Machine::new(entry, status, shows_rom)
         })
     });
     machines.collect()
@@ -1012,9 +1018,10 @@ impl App {
                 let wish = (id.clone(), ShareQuestion::Empty(asked.clone()));
                 if self.model.share_question.take() == Some(wish) {
                     self.model.kept_files = None;
+                    let known = self.known.clone();
                     self.work(move |folder| {
                         let empty = || {
-                            let library = Library::open_existing(folder)?;
+                            let library = Library::open_existing(folder)?.knowing(known);
                             let entry = library.find(&id)?;
                             let settings = entry.settings.as_ref().map_err(Clone::clone)?;
                             if settings.shared_folder.as_ref() != Some(&asked) {
@@ -1102,8 +1109,10 @@ impl App {
             }
             Action::LookForDisks => {
                 self.model.looks_for_disks = true;
-                self.work(|folder| {
+                let known = self.known.clone();
+                self.work(move |folder| {
                     let library = Library::open_existing(folder);
+                    let library = library.map(|library| library.knowing(known));
                     News::RealDisks(library.and_then(|library| library.real_disks()))
                 });
             }
@@ -1734,8 +1743,10 @@ impl App {
 
     fn look_for_usb(&mut self) {
         let look = self.model.begin_usb_look();
+        let known = self.known.clone();
         self.work(move |folder| {
             let library = Library::open_existing(folder);
+            let library = library.map(|library| library.knowing(known));
             let devices = library.and_then(|library| library.usb_devices());
             News::UsbDevices(look, devices, usb_advice())
         });
@@ -1885,7 +1896,7 @@ impl App {
                         let id = entry.id.clone();
                         let mut machines = self.model.machines().to_vec();
                         machines.retain(|machine| machine.id != id);
-                        machines.push(Machine::new(entry, Status::Off));
+                        machines.push(Machine::new(entry, Status::Off, true));
                         self.model.set_machines(machines);
                         if self.model.page == Page::New {
                             self.model.open(Page::Machine(id.clone()));
@@ -1985,8 +1996,9 @@ impl App {
                         ));
                         let clone = entry.id.clone();
                         let mut machines = self.model.machines().to_vec();
+                        let shows_rom = self.model.machine(&id).is_some_and(|it| it.shows_rom);
                         machines.retain(|machine| machine.id != clone);
-                        machines.push(Machine::new(entry, Status::Off));
+                        machines.push(Machine::new(entry, Status::Off, shows_rom));
                         self.model.set_machines(machines);
                         // Somebody else may have opened another page meanwhile.
                         if self.model.page == Page::Machine(id) {

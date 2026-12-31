@@ -53,7 +53,7 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-use vblub_control::files::{self, Reserved};
+use vblub_control::files::{self, MAX_ROM_FILE, Reserved};
 use vblub_disk::{CLUSTER_BITS, Qcow2, Raw};
 
 const SETTINGS: &str = "machine.json";
@@ -95,6 +95,12 @@ impl Entry {
     pub fn name(&self) -> &str {
         let newer = self.newer.as_ref().unwrap_or(&self.id);
         self.settings.as_ref().map_or(newer, |known| &known.name)
+    }
+
+    /// Whether its folder is only a link. Then nobody can use the machine, and nobody may
+    /// look at anything in it: that would be where the link leads.
+    pub fn is_link(&self) -> bool {
+        is_link(&self.folder)
     }
 }
 
@@ -191,7 +197,7 @@ impl Claim {
     /// Where the next start is from. Refuses the disc if it cannot be.
     pub fn start_from(mut self, from: StartFrom) -> Result<Self, String> {
         if from == StartFrom::Disc {
-            if self.state().exists() {
+            if files::is_there(&self.state()) {
                 return Err(
                     "a saved machine continues where it was; to start from the disc, let \
                             it continue and shut it down, or discard its saved state"
@@ -427,7 +433,7 @@ pub fn lasting_path(file: &Path) -> PathBuf {
 }
 
 pub(crate) fn refuse_state(claim: Claim) -> Result<Claim, String> {
-    if claim.state().exists() {
+    if files::is_there(&claim.state()) {
         return Err(
             "the machine is saved and can only continue with its disks as they are; \
              start it and switch it off first"
@@ -476,7 +482,9 @@ fn lock_folder(
     refuse_link(folder)?;
     let settings = folder.join(SETTINGS);
     // Otherwise the lock would be the first file of a machine that is gone.
-    settings.metadata().map_err(cannot("read", &settings))?;
+    settings
+        .symlink_metadata()
+        .map_err(cannot("read", &settings))?;
     let lock = reserve(&text(&settings)?)?;
     run::check_unused(folder, reserve)?;
     Ok(lock)
@@ -572,8 +580,8 @@ impl Library {
         }
     }
 
-    /// Whether a machine may use what its settings name
-    pub(crate) fn is_theirs(&self, folder: &Path) -> bool {
+    /// Whether a machine may use what its settings name, and whether anybody may look there
+    pub fn is_theirs(&self, folder: &Path) -> bool {
         let known = self.known.as_ref();
         known.is_none_or(|known| known.is_theirs(folder))
     }
@@ -672,7 +680,7 @@ impl Library {
             let name = item.file_name().into_string();
             if let Ok(id) = name
                 && !id.starts_with('.')
-                && (item.path().is_dir() || is_link(&item.path()))
+                && (is_link(&item.path()) || item.path().is_dir())
             {
                 entries.push(self.entry(id));
             }
@@ -781,7 +789,7 @@ impl Library {
     /// path of the copy. A machine with the file of a package would lose its
     /// firmware when a newer package replaces that one.
     pub fn keep_firmware(&self, file: &Path) -> Result<String, String> {
-        let contents = fs::read(file).map_err(cannot("read", file))?;
+        let contents = files::read_file(file, MAX_ROM_FILE).map_err(cannot("read", file))?;
         let name = file.file_name().unwrap_or_default().to_string_lossy();
         let folder = self.folder.join("firmware");
         let _library = self.lock()?;
@@ -792,7 +800,7 @@ impl Library {
                 1 => name.to_string(),
                 _ => format!("{name}-{number}"),
             });
-            match fs::read(&own) {
+            match files::read_file(&own, MAX_ROM_FILE) {
                 Ok(known) if known == contents => return text(&own),
                 Ok(_) => {}
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
@@ -983,7 +991,7 @@ impl Library {
     ) -> Result<(), String> {
         if claim.settings.disk_at(is_second) == Disk::Fixed
             && let Some(file) = Disk::Growing.file_at(is_second)
-            && entry.folder.join(file).exists()
+            && files::is_there(&entry.folder.join(file))
         {
             // The disk needs the name now. Only a manager that was killed while
             // it removed another disk can have left this.
@@ -1117,7 +1125,9 @@ impl Library {
             is_theirs: self.is_theirs(&entry.folder),
             known: self.known.clone(),
             is_for_assistant: false,
-            computer: Arc::new(ThisComputer),
+            computer: Arc::new(ThisComputer {
+                known: self.known.clone(),
+            }),
             patience: Patience::default(),
             usb: Arc::new(ThisUsbComputer::new()),
             _lock: lock,
@@ -1178,7 +1188,7 @@ impl Library {
             group: new.group.clone(),
             ..old
         };
-        if *new != renamed && entry.folder.join(STATE).exists() {
+        if *new != renamed && files::is_there(&entry.folder.join(STATE)) {
             return Err(
                 "the machine is saved and can only continue with the settings that it has; \
                  start it and switch it off first"
@@ -1286,7 +1296,7 @@ impl Library {
         let file = file.ok_or("a new disk must be growing or fixed")?;
         // A manager that was killed can have left one that was never used, or
         // one that was just removed.
-        if entry.folder.join(file).exists() {
+        if files::is_there(&entry.folder.join(file)) {
             self.trash_disk(entry, file)?;
         }
         create_disk(&entry.folder, file, disk, size)
@@ -1385,7 +1395,7 @@ impl Library {
         let _library = self.lock()?;
         let _claim = claim_folder(&entry.folder)?;
         let state = entry.folder.join(STATE);
-        if !state.exists() {
+        if !files::is_there(&state) {
             return Err("the machine is not saved".into());
         }
         let place = free_place(&self.folder.join("trash"), format!("{}.state", entry.id));
@@ -1399,6 +1409,32 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Whoever kept it waited for ever, or filled the memory.
+    #[cfg(unix)]
+    #[test]
+    fn firmware_without_an_end_is_not_kept() {
+        let name = format!("vblub-firmware-{}", std::process::id());
+        let folder = std::env::temp_dir().join(name);
+        fs::create_dir(&folder).unwrap();
+        let library = Library::open(&folder.join("library")).unwrap();
+        let [large, pipe] = ["large", "pipe"].map(|name| folder.join(name));
+        let file = File::create(&large).unwrap();
+        file.set_len(MAX_ROM_FILE + 1).unwrap();
+        let made = std::process::Command::new("mkfifo").arg(&pipe).status();
+        assert!(made.unwrap().success());
+        let (answer, answers) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for file in [large, pipe] {
+                answer.send(library.keep_firmware(&file)).unwrap();
+            }
+        });
+        let patience = std::time::Duration::from_secs(20);
+        let [large, pipe] = [(); 2].map(|()| answers.recv_timeout(patience));
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(large.unwrap().unwrap_err().contains("is longer than"));
+        assert!(pipe.unwrap().unwrap_err().contains("not an ordinary file"));
+    }
 
     #[test]
     fn less_space_than_the_disk_is_told() {

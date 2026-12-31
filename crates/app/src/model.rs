@@ -290,6 +290,9 @@ pub struct Machine {
     pub elsewhere: Option<Elsewhere>,
     /// Why nobody can tell now which machines are the person's. Then none counts as theirs.
     pub unsure: Option<String>,
+    /// Whether anybody may look into the ROM of its card. One on this computer is no
+    /// question, so this can also be false for a machine that has none.
+    pub shows_rom: bool,
     pub share: Share,
 }
 
@@ -334,8 +337,9 @@ pub struct Share {
 }
 
 impl Machine {
-    pub fn new(entry: Entry, status: Status) -> Self {
-        let graphics = entry.settings.as_ref().map(Settings::graphics);
+    pub fn new(entry: Entry, status: Status, shows_rom: bool) -> Self {
+        let settings = entry.settings.as_ref();
+        let graphics = settings.map(|settings| settings.graphics(shows_rom));
         Self {
             id: entry.id,
             graphics: graphics.unwrap_or(Graphics::Simple),
@@ -352,6 +356,7 @@ impl Machine {
             share: Share::default(),
             elsewhere: None,
             unsure: None,
+            shows_rom,
         }
     }
 
@@ -890,7 +895,8 @@ pub struct NewMachine {
 impl NewMachine {
     fn new(machines: &[Machine], included_firmware: Option<String>, roms: Vec<CardRom>) -> Self {
         // Without a package, most people have one file for all machines.
-        let known = machines.iter().rev().find_map(|m| m.settings.as_ref().ok());
+        let own = machines.iter().rev().filter(|machine| machine.is_theirs());
+        let known = own.filter_map(|m| m.settings.as_ref().ok()).next();
         let known = known.filter(|_| included_firmware.is_none());
         let mut new = Self {
             included_firmware,
@@ -1935,8 +1941,10 @@ impl Model {
             let draft = self.drafts.get(&machine.id).map(|draft| &draft.dvd);
             let draft = draft.filter(|_| purpose == FileFor::Dvd);
             let settings = machine.settings.as_ref().ok();
-            let settings = settings.filter(|_| machine.is_theirs());
-            let disc = draft.or(settings.map(|settings| &settings.dvd))?;
+            let saved = settings.map(|settings| &settings.dvd);
+            // The draft can have it from the settings, and those from a stranger.
+            let is_seen = |disc: &&Option<String>| machine.is_theirs() || Some(*disc) != saved;
+            let disc = draft.or(saved).filter(is_seen)?;
             Path::new(disc.as_ref()?).parent()
         };
         let chosen = chosen.map(Path::new).filter(|folder| folder.is_dir());
@@ -2554,7 +2562,9 @@ impl Model {
     /// What probably does not work with these settings of a machine
     pub fn warnings(&self, id: &str, settings: &Settings) -> Vec<Warning> {
         let others = self.machines().iter().filter(|machine| machine.id != id);
-        settings.warnings(others.filter_map(|machine| machine.settings.as_ref().ok()))
+        let others = others.filter_map(|machine| machine.settings.as_ref().ok());
+        let shows_rom = |machine: &Machine| machine.shows_rom;
+        settings.warnings(others, self.machine(id).is_none_or(shows_rom))
     }
 
     /// The command that saves these settings, or makes another machine like
@@ -2715,6 +2725,7 @@ pub(crate) mod tests {
             share: Share::default(),
             elsewhere: None,
             unsure: None,
+            shows_rom: true,
         }
     }
 
@@ -3036,6 +3047,17 @@ pub(crate) mod tests {
         assert_eq!(start(&model, FileFor::OtherDisc), root);
         model.preferences.files = Some("/not there".into());
         assert_eq!(start(&model, FileFor::OtherDisc).as_deref(), other);
+        // Nobody looks for what a stranger names, also not in changes of something else.
+        model.machines.as_mut().unwrap()[0].unsure = Some("no answer".into());
+        let saved = model.machine("a").unwrap().settings.as_ref().unwrap();
+        let mut draft = Draft::new(saved);
+        assert_eq!(start(&model, FileFor::OtherDisc), None);
+        model.drafts.insert("a".into(), draft.clone());
+        assert_eq!(start(&model, FileFor::Dvd), None);
+        // But for what the person has chosen just now
+        draft.dvd = folder.join("disc 2.iso").to_str().map(String::from);
+        model.drafts.insert("a".into(), draft);
+        assert_eq!(start(&model, FileFor::Dvd).as_deref(), other);
     }
 
     #[test]

@@ -21,7 +21,8 @@ use socket2::{Domain, Protocol, Type};
 use std::{
     collections::{BTreeMap, VecDeque},
     hash::{BuildHasher, RandomState},
-    io::{ErrorKind, Read, Write},
+    io::{Error, ErrorKind, Read, Write},
+    mem::MaybeUninit,
     net::{Ipv4Addr, Shutdown, SocketAddr, SocketAddrV4, TcpStream},
     time::Duration,
 };
@@ -441,11 +442,17 @@ fn opened(socket: &socket2::Socket, to: SocketAddrV4) -> Option<bool> {
         Ok(peer) if peer.as_socket() != Some(SocketAddr::V4(to)) => Some(false),
         // If nobody listens at a port of this computer, the system can choose the
         // same one for us, and we would speak with ourselves.
-        Ok(peer) => Some(
-            socket
-                .local_addr()
-                .is_ok_and(|own| own.as_socket() != peer.as_socket()),
-        ),
+        Ok(peer) => {
+            // Windows can know the other end a moment before it lets anybody read. Elsewhere,
+            // looking would take away the error of an end that is gone already.
+            let first = || socket.peek(&mut [MaybeUninit::uninit()]);
+            let is_early = |error: Error| error.kind() == ErrorKind::NotConnected;
+            if cfg!(windows) && first().is_err_and(is_early) {
+                return None;
+            }
+            let own = socket.local_addr();
+            Some(own.is_ok_and(|own| own.as_socket() != peer.as_socket()))
+        }
         Err(error) if error.kind() == ErrorKind::NotConnected => None,
         Err(_) => Some(false),
     }
@@ -700,6 +707,8 @@ mod tests {
         let own = socket.local_addr().unwrap().as_socket_ipv4().unwrap();
         // Not every system allows it.
         if socket.connect(&own.into()).is_ok() {
+            // As every socket here: looking at it must not wait for something to read.
+            socket.set_nonblocking(true).unwrap();
             assert_eq!(opened(&socket, own), Some(false));
         }
     }

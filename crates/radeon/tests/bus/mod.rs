@@ -22,6 +22,8 @@ pub struct TestHost {
     pub copies: Option<Vec<PixelCopy>>,
     /// The answer to how many pixels were drawn
     pub counted: Option<u32>,
+    /// How many bytes of textures each event needs
+    pub bytes: u64,
 }
 
 impl Default for TestHost {
@@ -30,6 +32,7 @@ impl Default for TestHost {
             memory: vec![0; HOST_BYTES],
             events: Vec::new(),
             counted: None,
+            bytes: 0,
             notices: Vec::new(),
             settled: Vec::new(),
             copies: None,
@@ -94,7 +97,8 @@ impl Host for TestHost {
         host_address(bus, address) + count <= self.memory.len()
     }
 
-    fn event(&mut self, event: card::Event, _memory: &mut Memory) {
+    fn event(&mut self, event: card::Event, memory: &mut Memory) {
+        memory.note_work(self.bytes);
         self.events.push(event);
     }
 

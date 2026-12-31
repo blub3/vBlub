@@ -85,6 +85,9 @@ pub trait Cells {
     fn next_version(&self) -> u64 {
         0
     }
+    /// So many bytes of textures were read or decoded for a draw. That takes time, and
+    /// everything else of the machine waits.
+    fn note_work(&self, _bytes: u64) {}
 }
 
 impl Cells for vblub_radeon::device::Memory {
@@ -108,6 +111,10 @@ impl Cells for vblub_radeon::device::Memory {
 
     fn end_reservation(&self) {
         self.end_reservation();
+    }
+
+    fn note_work(&self, bytes: u64) {
+        self.note_work(bytes);
     }
 
     fn is_reserved(&self, places: Range<u32>, held: Held) -> bool {
@@ -656,6 +663,10 @@ impl Renderer {
     ) -> Result<(), Error> {
         let [left, top, width, height] = area;
         let shared = self.gpu.shared.clone();
+        let limits = &shared.limits;
+        if width > limits.max_framebuffer_width || height > limits.max_framebuffer_height {
+            return Err(Error::TooMuch);
+        }
         let memory = &mut Reserved(memory);
         // Everything for the device goes into one buffer.
         let mut data = Vec::new();
@@ -1037,10 +1048,12 @@ impl Renderer {
         }
 
         let images = targets.iter().map(|&n| &self.kept[n]);
+        // A draw can also have no targets, if somebody only wants to know what one could see.
         let size = [
-            images.clone().map(|kept| kept.width).min().unwrap_or(0),
-            images.map(|kept| kept.height).min().unwrap_or(0),
+            images.clone().map(|kept| kept.width).min(),
+            images.map(|kept| kept.height).min(),
         ];
+        let size = [0, 1].map(|n| size[n].unwrap_or(area[n] + area[n + 2]));
         let mut old = Vec::new();
         if logic::needs_old(draw, &shared) {
             for &n in &targets[..draw.targets.len()] {
@@ -1280,6 +1293,9 @@ impl Renderer {
         card: &dyn Cells,
     ) -> Option<Vec<(Kind, vk::Format)>> {
         let (right, bottom) = (whole[0] + whole[2], whole[1] + whole[3]);
+        if right.max(bottom) > kept::MOST {
+            return None;
+        }
         let packs = self.gpu.shared.packs_colors;
         let targets = draw.targets.iter().map(|target| {
             let format = surface::color_format(target, packs);
@@ -1293,7 +1309,7 @@ impl Renderer {
         let mut used: Vec<Range<u32>> = Vec::new();
         let mut kinds = Vec::new();
         for (mut kind, format, address) in targets.chain(depth) {
-            let fits = (right..=kept::MOST).contains(&kind.pitch()) && bottom <= kept::MOST;
+            let fits = (right..=kept::MOST).contains(&kind.pitch());
             if !(fits && kind.is_exact(packs)) {
                 return None;
             }

@@ -5,7 +5,7 @@
 //! [`MAX_LINE`] bytes long:
 //!
 //! ```text
-//! {"event":"ready","protocol":1,"program":"1.0.0-beta.1"}
+//! {"event":"ready","protocol":1,"program":"1.0.0-beta.2"}
 //! {"id":1,"request":"save","path":"/somewhere/machine.state"}
 //! {"id":1,"answer":"error","kind":"not-now","message":"pause the machine first"}
 //! ```

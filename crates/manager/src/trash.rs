@@ -112,7 +112,8 @@ pub fn size(bytes: u64) -> String {
 
 fn title(path: &Path) -> String {
     let file = path.file_name().unwrap_or_default().to_string_lossy();
-    if !path.is_dir() {
+    // Not where a link leads
+    if !path.symlink_metadata().is_ok_and(|it| it.is_dir()) {
         return match file.split_once('.') {
             Some((id, "state")) => format!("{id}, its saved state"),
             Some((id, what)) if what.starts_with("state-") => format!("{id}, its saved state"),

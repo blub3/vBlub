@@ -185,6 +185,31 @@ fn no_link_hides_behind_another_name() {
     assert!(!is_given, "it leads elsewhere later, unasked");
 }
 
+/// On Windows, the link could lead to another computer, and the path does not say it.
+#[test]
+fn a_rom_behind_a_link_is_a_question() {
+    let place = Place::new("card");
+    let (own, known, file) = place.own();
+    let rom = place.0.join("own/machines/game/card.rom");
+    let rom = rom.to_str().unwrap().to_string();
+    let settings = |rom: &str| Settings {
+        gpu_rom: Some(rom.into()),
+        ..place.quiet(&own, "Game")
+    };
+    let entry = bring(&place, &own, &settings(&rom));
+    symlink(place.0.join("secret"), &rom).unwrap();
+    let shown = wants(&known, &own, "game");
+    assert!(shown.contains(&Want::CardRom(rom.clone())), "{shown:?}");
+    let says = shown.iter().any(|one| one.to_string().contains("secret"));
+    assert!(says, "nobody hears where it leads: {shown:?}");
+    assert!(!place.given(&own, &file, &entry).contains("--gpu-rom"));
+    accept(&known, &own, "game");
+    assert!(place.given(&own, &file, &entry).contains(&rom));
+    // One of the person without any link is no question, as before.
+    put(&entry, &settings(&place.path("secret")));
+    assert_eq!(wants(&known, &own, "game"), []);
+}
+
 /// The same over a link of the person's own, for a folder, and with a link in the middle
 #[test]
 fn no_link_leads_back_unseen() {

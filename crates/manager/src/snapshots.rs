@@ -14,8 +14,8 @@
 use crate::{
     Running, automatic, images, layers,
     library::{
-        Claim, DISCARDS, Entry, LOCKED, Library, LibraryLock, cannot, free_place, rename, text,
-        write_settings,
+        Claim, DISCARDS, Entry, LOCKED, Library, LibraryLock, cannot, free_place, refuse_link,
+        rename, text, write_settings,
     },
     run::{self, NVRAM, STATE},
     settings::{self, Controller, Disk, MAX_NAME, Network, Quality, Settings, check_name},
@@ -219,6 +219,7 @@ fn note_origin(place: Option<usize>, chains: &Chains, earlier: &[Snapshot]) -> O
 
 impl List {
     fn read(folder: &Path) -> Result<Self, String> {
+        refuse_link(folder)?;
         let path = folder.join(LIST);
         let json = match files::read_plain(&path, MAX_LIST) {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
@@ -352,7 +353,7 @@ pub(crate) fn read_nvram(path: &Path) -> Result<Option<Vec<u8>>, String> {
 /// Whether a disk has exactly the contents of a layer
 pub(crate) fn is_at(folder: &Path, disk: &str, layer: &str) -> Result<bool, String> {
     let path = folder.join(disk);
-    Ok(path.exists()
+    Ok(files::is_there(&path)
         && layers::below(folder, disk)?.last().map(String::as_str) == Some(layer)
         && images::prepare_freeze(&path, true)?)
 }
@@ -361,7 +362,7 @@ pub(crate) fn is_at(folder: &Path, disk: &str, layer: &str) -> Result<bool, Stri
 /// compare all of them, and each one is written at its own time.
 fn is_same_state(one: &Path, other: &Path) -> bool {
     let look = |path: &Path| {
-        let metadata = path.metadata().ok()?;
+        let metadata = path.symlink_metadata().ok()?;
         Some((metadata.len(), metadata.modified().ok()?))
     };
     look(one).is_some_and(|one| Some(one) == look(other))
@@ -378,7 +379,7 @@ pub(crate) fn clean(folder: &Path) -> Result<(), String> {
     if list.snapshots.iter().all(|one| one.number != number) {
         for name in ["state", "nvram"] {
             let path = folder.join(format!("{name}-{number}"));
-            if path.exists() {
+            if files::is_there(&path) {
                 layers::remove(&path)?;
             }
         }
@@ -460,7 +461,7 @@ pub(crate) fn check_with_memory(claim: &Claim, name: &str) -> Result<(), String>
 pub(crate) fn take(claim: &mut Claim, name: &str, is_automatic: bool) -> Result<Snapshot, String> {
     clean(&claim.folder)?;
     let list = check_new(claim, name)?;
-    if claim.state().exists() {
+    if files::is_there(&claim.state()) {
         check_memory(&claim.settings)?;
     }
     // What is left of it if this fails is of no use.
@@ -497,7 +498,7 @@ fn take_checked(
         time: now.as_secs(),
         disks: [None, None],
         settings: claim.settings.clone(),
-        has_memory: claim.state().exists(),
+        has_memory: files::is_there(&claim.state()),
         is_automatic,
         from: None,
     };
@@ -609,7 +610,7 @@ fn is_in(claim: &Claim, snapshot: &Snapshot) -> Result<bool, String> {
         && if snapshot.has_memory {
             is_same_state(&state, &folder.join(snapshot.state()))
         } else {
-            !state.exists()
+            !files::is_there(&state)
         })
 }
 
@@ -690,7 +691,7 @@ impl Library {
         let mut counted = BTreeSet::new();
         let space_of = |name: &str| {
             let path = folder.join(name);
-            path.metadata()
+            path.symlink_metadata()
                 .map(|file| space(&file))
                 .map_err(cannot("read", &path))
         };
@@ -800,6 +801,13 @@ impl Library {
         let mut list = List::read(folder)?;
         let at = list.find(name)?;
         let snapshot = list.snapshots[at].clone();
+        if snapshot.has_memory {
+            // The list can come from somebody else. With impossible settings, nobody could
+            // open the machine again.
+            let new = settings_for_memory(&snapshot.settings, &claim.settings);
+            new.check()
+                .map_err(|problem| format!("the snapshot {name:?} is damaged: {problem}"))?;
+        }
         if is_in(&claim, &snapshot)? {
             // It can still have come from another one with the same contents.
             let now = chains(folder, &files_now(&claim.settings))?;
@@ -811,7 +819,7 @@ impl Library {
         }
         let mut is_kept = claim.settings.disk == Disk::None
             && claim.settings.second_disk == Disk::None
-            && !claim.state().exists();
+            && !files::is_there(&claim.state());
         for other in &list.snapshots {
             is_kept = is_kept || is_in(&claim, other)?;
         }
@@ -872,7 +880,7 @@ impl Library {
         // First, because it does not belong to other disks.
         let state = folder.join(STATE);
         let state_then = folder.join(snapshot.state());
-        if !(snapshot.has_memory && is_same_state(&state, &state_then)) && state.exists() {
+        if !(snapshot.has_memory && is_same_state(&state, &state_then)) && files::is_there(&state) {
             let mut others = list.snapshots.iter();
             if others.any(|other| is_same_state(&state, &folder.join(other.state()))) {
                 layers::remove(&state)?;
@@ -892,7 +900,7 @@ impl Library {
                 let file = disk.file_at(is_second).expect("it has a file");
                 let path = folder.join(file);
                 let layer = layer.as_ref().filter(|_| disk == Disk::Growing);
-                if path.exists() {
+                if files::is_there(&path) {
                     if let Some(layer) = layer
                         && is_at(folder, file, layer)?
                     {
@@ -920,7 +928,7 @@ impl Library {
         step()?;
         write_settings(folder, &new)?;
         step()?;
-        if snapshot.has_memory && !state.exists() {
+        if snapshot.has_memory && !files::is_there(&state) {
             layers::link(&state_then, &state)?;
             step()?;
         }
@@ -940,7 +948,7 @@ impl Library {
 
     fn trash_leftover(&self, _: &LibraryLock, entry: &Entry, file: &str) -> Result<(), String> {
         let path = entry.folder.join(file);
-        if !path.exists() {
+        if !files::is_there(&path) {
             return Ok(());
         }
         let file = path.file_name().unwrap_or_default().to_string_lossy();
@@ -1736,6 +1744,32 @@ mod tests {
         let new = settings_for_memory(&without, &then);
         assert_eq!((new.network, new.check()), (Network::None, Ok(())));
         assert!(new.forwards.is_empty() && new.open_to.is_none() && new.shared_folder.is_none());
+    }
+
+    /// The machine stays as it is, and can be opened.
+    #[test]
+    fn impossible_settings_of_a_snapshot_change_nothing() {
+        let folder = Folder::new("snapshots-impossible");
+        let (library, entry, _) = example(&folder);
+        let good = List::read(&entry.folder).unwrap();
+        assert!(good.snapshots[0].name == "one" && good.snapshots[0].has_memory);
+        let before = crate::library::read_settings(&entry.folder).unwrap();
+        for spoil in [
+            |settings: &mut Settings| settings.memory = 0,
+            |settings: &mut Settings| settings.gpu_rom = Some("not/complete".into()),
+        ] {
+            let mut list = List::read(&entry.folder).unwrap();
+            list.snapshots = good.snapshots.clone();
+            spoil(&mut list.snapshots[0].settings);
+            list.write(&entry.folder).unwrap();
+            let problem = library.go_back_unchecked(&entry, "one", true).unwrap_err();
+            assert!(problem.contains("\"one\" is damaged"), "{problem}");
+            let now = crate::library::read_settings(&entry.folder).unwrap();
+            assert_eq!(now, before);
+        }
+        let mut list = good;
+        list.write(&entry.folder).unwrap();
+        library.go_back_unchecked(&entry, "one", true).unwrap();
     }
 
     #[test]

@@ -712,6 +712,9 @@ fn blend(card: &R200) -> Result<Option<Blend>, DrawError> {
     Ok(Some(Blend { color, alpha }))
 }
 
+/// Width and height that the R200 has (Mesa)
+const LARGEST_TEXTURE: u32 = 2048;
+
 fn texture(card: &R200, unit: u32) -> Result<Texture, DrawError> {
     let register = |first| card.texture_register(first, unit);
     let [filter, format, more] = [r::PP_TXFILTER, r::PP_TXFORMAT, r::PP_TXFORMAT_X].map(register);
@@ -724,6 +727,10 @@ fn texture(card: &R200, unit: u32) -> Result<Texture, DrawError> {
     } else {
         [1 << (format >> 8 & 0xf), 1 << (format >> 12 & 0xf)]
     };
+    // The numbers have room for 32768.
+    if width.max(height) > LARGEST_TEXTURE {
+        return Err(DrawError::Unsupported("textures this large (PP_TXFORMAT)"));
+    }
     let kind = match use_of_coordinates(card, unit) {
         CUBE => TextureKind::Cube,
         VOLUME => TextureKind::Volume,

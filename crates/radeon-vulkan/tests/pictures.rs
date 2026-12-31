@@ -82,7 +82,7 @@ fn too_large_draws_are_refused() {
     assert_eq!(result(&draw), Ok(()));
     draw.textures = vec![draw.textures[0]; 5];
     assert_eq!(result(&draw), Err(Error::TooMuch));
-    // The largest one that the registers of a Radeon 9000 can describe
+    // The largest one for which the registers of a Radeon 9000 have room
     let mut draw = good.clone();
     let texture = &mut draw.textures[0];
     (texture.width, texture.height, texture.levels) = (1 << 15, 1 << 15, 16);

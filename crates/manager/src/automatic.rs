@@ -52,6 +52,7 @@ struct File {
 }
 
 pub(crate) fn read(folder: &Path) -> Result<Option<Automatic>, String> {
+    refuse_link(folder)?;
     let path = folder.join(FILE);
     let contents = match files::read_plain(&path, MAX_FILE) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -208,7 +209,7 @@ fn is_possible(claim: &Claim) -> bool {
 /// they get only one, which keeps what the person did, and then one each day. Otherwise,
 /// they would push out all others, also without the switch for snapshots.
 pub(crate) fn take_at_start(claim: &mut Claim) -> Result<(), String> {
-    let is_saved = claim.settings.real_disk.is_some() && claim.state().exists();
+    let is_saved = claim.settings.real_disk.is_some() && files::is_there(&claim.state());
     if !is_possible(claim) || is_saved {
         return Ok(());
     }

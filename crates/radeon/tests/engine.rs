@@ -4,6 +4,7 @@ mod bus;
 mod stream;
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use bus::{Setup, all, bytes};
 use stream::{Random, operation, set};
@@ -846,4 +847,36 @@ fn any_registers_are_harmless() {
         }
         card.host.events.clear();
     }
+}
+
+/// Each of these rectangles has 8191 lines without a visible pixel. All lines together took
+/// more than five seconds, in which nothing else of the machine could go on.
+#[test]
+fn lines_that_nobody_sees_take_no_time() {
+    const RECTANGLES: u32 = 5000;
+    const COPY: u32 = 15 << 4 | 6 << 8 | 3 << 12 | 0xcc << 16 | 2 << 24;
+    // No width, and a source that begins behind its end
+    let empty = [0, yx(0, 0x3fff)];
+    let outside = [0x1fff, 0, yx(1, 0x3fff)];
+    let mut card = Setup::with_picture();
+    card.write(r::DEFAULT_SC_BOTTOM_RIGHT, 0x1fff_1fff);
+    let before = all(&card.radeon);
+    let start = Instant::now();
+    for _ in 0..20 {
+        card.command(
+            0x9a,
+            &[&[FILL, WHITE], &empty.repeat(RECTANGLES as usize)[..]].concat(),
+        );
+        card.command(
+            0x9b,
+            &[&[COPY], &outside.repeat(RECTANGLES as usize)[..]].concat(),
+        );
+        while let Some(now) = card.radeon.deadline() {
+            card.now = now;
+            card.radeon.update(now, &mut card.host);
+        }
+    }
+    let time = start.elapsed();
+    assert!(time < Duration::from_secs(1), "{time:?}");
+    assert!(all(&card.radeon) == before);
 }

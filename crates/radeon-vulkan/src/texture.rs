@@ -219,6 +219,9 @@ impl Textures {
         // The renderer has checked the size.
         self.contents.resize(texture.size() as usize, 0);
         memory.read(texture.address, &mut self.contents);
+        if let Some(card) = memory.card() {
+            card.note_work(texture.size());
+        }
         // Reading may first bring pixels back from the device.
         let version = memory.version();
         if let Some(kept) = &mut kept
@@ -235,6 +238,9 @@ impl Textures {
         // As many as Vulkan has for this size
         let largest = texture.width.max(texture.height).max(texture.depth);
         let count = texture.levels.clamp(1, largest.max(1).ilog2() + 1);
+        if let Some(card) = memory.card() {
+            card.note_work(limits::texture_bytes(texture));
+        }
         let mut pictures = Vec::new();
         for (n, level) in (0..count).zip(texture.levels()) {
             for layer in 0..level.layers {

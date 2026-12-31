@@ -1,10 +1,13 @@
 //! What probably does not work, and the same settings as a command
 
+use crate::elsewhere::is_remote;
 use crate::{Controller, Disk, Group, MacAddress, Quality, Settings, System, memory};
 use std::{
     fs::File,
     io::{self, Read, Seek, SeekFrom},
+    path::Path,
 };
+use vblub_control::files;
 
 /// Something that would make a problem go away
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,9 +70,13 @@ impl Fix {
 }
 
 /// Whether the numbers for PCI in the ROM say so. If the ROM is good at all is for
-/// the machine to say.
+/// the machine to say. The settings of a machine from elsewhere can name anything here, and
+/// nobody was asked yet.
 fn is_radeon_9000(rom: &str) -> io::Result<bool> {
-    let mut rom = File::open(rom)?;
+    if is_remote(rom) {
+        return Err(io::Error::other("it is on another computer"));
+    }
+    let mut rom = files::open_file(Path::new(rom), File::options().read(true))?;
     let mut place = [0; 2];
     rom.seek(SeekFrom::Start(0x18))?;
     rom.read_exact(&mut place)?;
@@ -91,7 +98,7 @@ pub enum Graphics {
     Simple,
     Radeon9000,
     Radeon9700,
-    /// The ROM, which decides about it, cannot be read.
+    /// The ROM, which decides about it, cannot be read, or nobody may look at it yet.
     Unknown,
 }
 
@@ -108,19 +115,26 @@ impl Graphics {
 }
 
 impl Settings {
-    /// Looks into the ROM.
-    pub fn graphics(&self) -> Graphics {
-        match self.gpu_rom.as_deref().map(is_radeon_9000) {
+    /// Looks into the ROM, but only if the machine is the person's, see
+    /// [`crate::Library::is_theirs`]. Somebody else can have named any file.
+    pub fn graphics(&self, is_theirs: bool) -> Graphics {
+        let rom = self.gpu_rom.as_deref();
+        match rom.map(|rom| is_theirs.then(|| is_radeon_9000(rom))) {
             None => Graphics::Simple,
-            Some(Ok(true)) => Graphics::Radeon9000,
-            Some(Ok(false)) => Graphics::Radeon9700,
-            Some(Err(_)) => Graphics::Unknown,
+            Some(Some(Ok(true))) => Graphics::Radeon9000,
+            Some(Some(Ok(false))) => Graphics::Radeon9700,
+            Some(Some(Err(_)) | None) => Graphics::Unknown,
         }
     }
 
     /// The machine can start with these settings, but its system may not like
-    /// them. `others` are the settings of all other machines.
-    pub fn warnings<'a>(&self, others: impl IntoIterator<Item = &'a Self>) -> Vec<Warning> {
+    /// them. `others` are the settings of all other machines. `is_theirs` as in
+    /// [`Self::graphics`]
+    pub fn warnings<'a>(
+        &self,
+        others: impl IntoIterator<Item = &'a Self>,
+        is_theirs: bool,
+    ) -> Vec<Warning> {
         let mut warnings = Vec::new();
         let mut warn = |text: String, fix| warnings.push(Warning { text, fix });
         let system = self.system.label();
@@ -137,7 +151,14 @@ impl Settings {
                 let text = format!("{system} can use at most {} of memory.", memory(1536));
                 warn(text, Fix::SetMemory(1536));
             }
-            if !matches!(self.graphics(), Graphics::Simple | Graphics::Radeon9000) {
+            // Nobody looks at a ROM on another computer or of a stranger, so it can be that
+            // of a Radeon 9000.
+            let is_unseen = !is_theirs || self.gpu_rom.as_deref().is_some_and(is_remote);
+            let has_driver = matches!(
+                self.graphics(is_theirs),
+                Graphics::Simple | Graphics::Radeon9000
+            );
+            if !has_driver && !is_unseen {
                 let text = format!("{system} has no driver for the Radeon 9700.");
                 warn(text, Fix::UseSimpleGraphics);
             }
@@ -616,7 +637,7 @@ mod tests {
         other.name = "Tiger".into();
         other.mac_address = MacAddress::random();
         other.shared_network.as_mut().unwrap().name = "my OFFICE".into();
-        let warnings = numbered.warnings([&other]);
+        let warnings = numbered.warnings([&other], true);
         let warning = warnings
             .iter()
             .find(|warning| warning.fix == Fix::TakeNewNumber);
@@ -629,13 +650,13 @@ mod tests {
         assert_eq!(numbered.shared_network, new.shared_network);
         other.shared_network.as_mut().unwrap().name = "Home".into();
         numbered.shared_network.as_mut().unwrap().number = 7;
-        assert!(numbered.warnings([&other]).is_empty());
+        assert!(numbered.warnings([&other], true).is_empty());
     }
 
     #[test]
     fn each_problem_has_a_way_out() {
         let other = example();
-        assert_eq!(example().warnings([&other]), []);
+        assert_eq!(example().warnings([&other], true), []);
         let bad = |change: fn(&mut Settings)| {
             let mut settings = example();
             change(&mut settings);
@@ -673,20 +694,20 @@ mod tests {
                 "leads to Leopard",
             ),
         ] {
-            let warnings = settings.warnings([&other]);
+            let warnings = settings.warnings([&other], true);
             assert_eq!(warnings.len(), 1, "{part}");
             assert!(warnings[0].text.contains(part), "{}", warnings[0].text);
             warnings[0].fix.apply(&mut settings);
-            assert_eq!(settings.warnings([&other]), [], "{part}");
+            assert_eq!(settings.warnings([&other], true), [], "{part}");
         }
         // The other way round, too
         let mut reaches = example();
         (reaches.network, reaches.reach) = (Network::Host, vec!["8080".parse().unwrap()]);
-        let warnings = other.warnings([&reaches]);
+        let warnings = other.warnings([&reaches], true);
         let fix = Fix::RemoveForward(8080);
         assert!(warnings.iter().any(|one| one.fix == fix), "{warnings:?}");
         let unknown = bad(|s| (s.system, s.memory) = (System::Other, 1));
-        assert_eq!(unknown.warnings([]), []);
+        assert_eq!(unknown.warnings([], true), []);
     }
 
     #[test]
@@ -701,7 +722,7 @@ mod tests {
         };
         let mut rom = [0; 0x28];
         rom[0x18] = 0x20;
-        assert_eq!(settings.graphics(), Graphics::Unknown);
+        assert_eq!(settings.graphics(true), Graphics::Unknown);
         for (card, warnings, graphics) in [
             (b"\x66\x49", 0, Graphics::Radeon9000),
             (b"\x44\x4e", 1, Graphics::Radeon9700),
@@ -709,10 +730,38 @@ mod tests {
             rom[0x20..0x26].copy_from_slice(b"PCIR\x02\x10");
             rom[0x26..].copy_from_slice(card);
             std::fs::write(&path, rom).unwrap();
-            assert_eq!(settings.warnings([]).len(), warnings);
-            assert_eq!(settings.graphics(), graphics);
+            assert_eq!(settings.warnings([], true).len(), warnings);
+            assert_eq!(settings.graphics(true), graphics);
         }
+        // One on another computer is not opened. Here, both paths are the same file.
+        let start = if cfg!(windows) { r"\\?\" } else { "/" };
+        let remote = Settings {
+            gpu_rom: Some(format!("{start}{}", path.to_str().unwrap())),
+            ..settings
+        };
+        assert_eq!(remote.graphics(true), Graphics::Unknown);
+        assert_eq!(remote.warnings([], true), []);
         std::fs::remove_file(&path).unwrap();
+    }
+
+    /// Whoever looked at it waited for ever.
+    #[cfg(unix)]
+    #[test]
+    fn a_pipe_is_no_rom() {
+        let name = format!("vblub-advice-pipe-{}", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        let made = std::process::Command::new("mkfifo").arg(&path).status();
+        assert!(made.unwrap().success());
+        let settings = Settings {
+            gpu_rom: Some(path.to_str().unwrap().into()),
+            ..example()
+        };
+        let (answer, answers) = std::sync::mpsc::channel();
+        std::thread::spawn(move || answer.send(settings.graphics(true)));
+        let patience = std::time::Duration::from_secs(20);
+        let graphics = answers.recv_timeout(patience);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(graphics, Ok(Graphics::Unknown));
     }
 
     #[test]

@@ -21,7 +21,7 @@ use crate::{
         Request, RequestMessage,
     },
     discs, images,
-    library::{read_settings, text},
+    library::{is_link, read_settings, refuse_link, text},
     snapshots,
 };
 use std::{
@@ -273,12 +273,14 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// The folder of a machine, if the name can be one of a machine
+/// The folder of a machine, if the name can be one of a machine. Nobody follows a link
+/// there, see [`Library::list`].
 fn folder_of(library: &Path, machine: &str) -> Option<PathBuf> {
     let mut parts = Path::new(machine).components();
     let is_name = matches!(parts.next(), Some(Component::Normal(name)) if name == machine);
     let is_machine = is_name && parts.next().is_none() && !machine.starts_with('.');
-    is_machine.then(|| library.join("machines").join(machine))
+    let folder = is_machine.then(|| library.join("machines").join(machine));
+    folder.filter(|folder| !is_link(folder))
 }
 
 /// None if assistants may not use the machine at all, and also if nobody can tell
@@ -287,6 +289,7 @@ pub(super) fn abilities(
     known: Option<&KnownMachines>,
     folder: &Path,
 ) -> Option<Abilities> {
+    refuse_link(folder).ok()?;
     // Many disks do not care about capital letters. Only the name in the list counts,
     // or one machine would have many names.
     let real = folder.canonicalize().ok()?;
@@ -955,6 +958,19 @@ impl Gate {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The name in the log would come from wherever it leads.
+    #[cfg(unix)]
+    #[test]
+    fn links_are_no_machines() {
+        let library = std::env::temp_dir().join(format!("vblub-gate-{}", std::process::id()));
+        let machines = library.join("machines");
+        fs::create_dir_all(machines.join("real")).unwrap();
+        std::os::unix::fs::symlink("real", machines.join("link")).unwrap();
+        let found = ["real", "link", "../machines", ".real"].map(|name| folder_of(&library, name));
+        fs::remove_dir_all(&library).unwrap();
+        assert_eq!(found, [Some(machines.join("real")), None, None, None]);
+    }
 
     #[test]
     fn paths_leave_texts() {

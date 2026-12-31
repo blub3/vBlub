@@ -2,7 +2,7 @@
 //! this computer leaves it alone. [`crate::Running`] acts on that.
 
 use super::{Library, RealDisks, system};
-use crate::settings::ChosenDisk;
+use crate::{KnownMachines, settings::ChosenDisk};
 use serde::{Deserialize, Serialize};
 use std::{
     fmt,
@@ -139,7 +139,16 @@ pub trait Computer: Send + Sync + fmt::Debug {
 }
 
 #[derive(Debug)]
-pub(crate) struct ThisComputer;
+pub(crate) struct ThisComputer {
+    /// As in the library whose machine needs the disk
+    pub known: Option<KnownMachines>,
+}
+
+impl ThisComputer {
+    fn library(&self, folder: &Path) -> Result<Library, String> {
+        Ok(Library::open_existing(folder)?.knowing(self.known.clone()))
+    }
+}
 
 impl Computer for ThisComputer {
     fn watch(&self, size: u64, machine: &str) -> Result<Box<dyn Watching>, String> {
@@ -153,7 +162,7 @@ impl Computer for ThisComputer {
         held: Option<&str>,
         patience: &Patience,
     ) -> Result<(File, String), String> {
-        let library = Library::open_existing(library)?;
+        let library = self.library(library)?;
         let list = |opened: Option<&str>| -> Result<RealDisks, String> {
             library.real_disks_with(opened.or(held))
         };
@@ -165,7 +174,7 @@ impl Computer for ThisComputer {
     }
 
     fn mounted(&self, library: &Path, chosen: &ChosenDisk) -> Result<Vec<String>, String> {
-        let disks = Library::open_existing(library)?.real_disks()?;
+        let disks = self.library(library)?.real_disks()?;
         Ok(disks.only(chosen)?.mounted)
     }
 }

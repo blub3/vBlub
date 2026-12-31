@@ -19,7 +19,7 @@ A short conversation, where the lines with `request` are yours:
 
 ```json
 {"id":1,"request":"hello","protocol":1,"program":"my-script 1.0","for":"person"}
-{"id":1,"answer":"hello","protocol":1,"program":"1.0.0-beta.1","library":"/home/me/vBlub","starts":true}
+{"id":1,"answer":"hello","protocol":1,"program":"1.0.0-beta.2","library":"/home/me/vBlub","starts":true}
 {"id":2,"request":"follow"}
 {"id":2,"answer":"done"}
 {"id":3,"request":"start","machine":"tiger"}
@@ -84,7 +84,7 @@ The API gives a program no more than it has already: whoever can open the folder
 | `for` | `person`, or `assistant` if an AI assistant decides what your program does |
 
 ```json
-{"id":1,"answer":"hello","protocol":1,"program":"1.0.0-beta.1","library":"/home/me/vBlub","starts":true}
+{"id":1,"answer":"hello","protocol":1,"program":"1.0.0-beta.2","library":"/home/me/vBlub","starts":true}
 ```
 
 | Field | Meaning |
@@ -664,5 +664,6 @@ So that your program survives small changes, also within one protocol:
 
 - Skip events, answers and states that you do not know.
 - Ignore fields that you do not know. vBlub does the same with yours.
+- Expect values that you do not know. Other Macs, and one day perhaps other kinds of computers, can bring new ones for `system` and `processor`, and more fields for a machine. Show such a machine by its name, and do not refuse the others because of it.
 - Do not depend on the order of fields, on the text of a `message`, or on the names of the sockets.
 - Do not take a missing field for an error if this document says that it can be missing.

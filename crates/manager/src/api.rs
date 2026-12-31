@@ -6,8 +6,8 @@
 //! nobody can make another program write a file somewhere.
 //!
 //! ```text
-//! {"id":1,"request":"hello","protocol":1,"program":"vblub-manager 1.0.0-beta.1","for":"person"}
-//! {"id":1,"answer":"hello","protocol":1,"program":"1.0.0-beta.1","library":"/home/me/vBlub"}
+//! {"id":1,"request":"hello","protocol":1,"program":"vblub-manager 1.0.0-beta.2","for":"person"}
+//! {"id":1,"answer":"hello","protocol":1,"program":"1.0.0-beta.2","library":"/home/me/vBlub"}
 //! {"id":2,"request":"suspend","machine":"tiger"}
 //! {"id":2,"answer":"done"}
 //! {"machine":"tiger","event":"state","state":"off"}

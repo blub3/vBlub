@@ -530,6 +530,32 @@ fn pixels_are_counted() {
     assert!(smooth.abs_diff(pixels) < 10, "{smooth} {pixels}");
 }
 
+/// They change nothing, but a guest can ask how many pixels one could see.
+#[test]
+fn draws_without_targets_are_counted() {
+    if !device::is_alone_with_lavapipe("draws_without_targets_are_counted", true) {
+        return;
+    }
+    for stays in [true, false] {
+        let Some(mut card) = Card::new(stays, &vec![0; BYTES as usize]) else {
+            return;
+        };
+        let count = |card: &mut Card, draw: &Draw| {
+            card.renderer.borrow_mut().count_pixels();
+            card.draw(draw);
+            card.renderer.borrow_mut().counted().unwrap().unwrap()
+        };
+        let mut draw = triangle(1);
+        draw.depth = None;
+        let pixels = count(&mut card, &draw);
+        assert!(pixels > 500);
+        let before = card.read(0..BYTES);
+        draw.targets.clear();
+        assert_eq!(count(&mut card, &draw), pixels, "{stays}");
+        assert!(card.read(0..BYTES) == before);
+    }
+}
+
 /// One program can write another color to each of four targets.
 #[test]
 fn draws_can_have_four_targets() {

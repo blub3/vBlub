@@ -8,25 +8,43 @@ use vblub_ppc::{Bus, BusError, Cpu, msr};
 
 /// Darwin's idle loop has about 60.
 const LONGEST: u32 = 200;
+/// The number of this special register
+const DECREMENTER: u32 = 22;
 
 /// Whether the processor will be in exactly this state again, with interrupts
 /// enabled on the way and without any effect on the rest of the machine. Tries
 /// it with a copy that cannot change anything.
 pub fn waits_for_interrupt(cpu: &Cpu, board: &Board) -> bool {
-    let is_wanted = |cpu: &Cpu| cpu.external_interrupt || cpu.decrementer_pending;
     if is_wanted(cpu) {
         return false;
     }
     let bus = Untouched {
         board,
         is_touched: AtomicBool::new(false),
+        reads_decrementer: AtomicBool::new(false),
     };
+    if repeats(cpu, &bus) {
+        // What was read stands in no register, or time has not gone on since.
+        return !bus.reads_decrementer.load(Relaxed) || waits_until(0, cpu, &bus);
+    }
+    // Then a register still has what an earlier round read.
+    bus.reads_decrementer.load(Relaxed)
+        && !bus.is_touched.load(Relaxed)
+        && waits_until(cpu.decrementer, cpu, &bus)
+        && waits_until(0, cpu, &bus)
+}
+
+fn is_wanted(cpu: &Cpu) -> bool {
+    cpu.external_interrupt || cpu.decrementer_pending
+}
+
+/// Whether the processor comes back to this state, with the time standing still
+fn repeats(cpu: &Cpu, bus: &Untouched) -> bool {
     let mut copy = cpu.clone();
     let mut takes_interrupts = false;
     for _ in 0..LONGEST {
         takes_interrupts |= copy.msr & msr::EE != 0;
-        let result = copy.run_instruction(&bus);
-        if result.is_err() || bus.is_touched.load(Relaxed) || is_wanted(&copy) {
+        if !goes_on(&mut copy, bus) {
             return false;
         }
         if copy.pc == cpu.pc && copy == *cpu {
@@ -36,11 +54,28 @@ pub fn waits_for_interrupt(cpu: &Cpu, board: &Board) -> bool {
     false
 }
 
+/// Whether it is in a loop without an effect, too, when the decrementer has this value.
+/// The idle loop of Mac OS X 10.3 looks whether it is long below zero. A loop that waits
+/// for a certain value does something else with one of two: that of now, and the last
+/// one before the interrupt.
+fn waits_until(decrementer: u32, cpu: &Cpu, bus: &Untouched) -> bool {
+    let mut copy = cpu.clone();
+    copy.decrementer = decrementer;
+    // So that all registers have this value and no older one
+    (0..LONGEST).all(|_| goes_on(&mut copy, bus)) && repeats(&copy, bus)
+}
+
+/// Runs an instruction. False if it had an effect, or if the loop ends here.
+fn goes_on(copy: &mut Cpu, bus: &Untouched) -> bool {
+    copy.run_instruction(bus).is_ok() && !bus.is_touched.load(Relaxed) && !is_wanted(copy)
+}
+
 /// The board for somebody who may only look at its memory
 struct Untouched<'a> {
     board: &'a Board,
     /// There was more to do. What the processor does since then is wrong.
     is_touched: AtomicBool,
+    reads_decrementer: AtomicBool,
 }
 
 impl Untouched<'_> {
@@ -53,15 +88,16 @@ impl Untouched<'_> {
     }
 }
 
-/// Whether this may be an instruction that reads the time: `mftb`, or `mfspr`
-/// from the decrementer or, on a 7400, from the time base.
+/// Whether this may be an instruction that reads the time base: `mftb`, or, on a 7400,
+/// `mfspr`
 fn reads_time(word: u32) -> bool {
+    word & 0xfc00_07fe == 0x7c00_02e6 || matches!(read_register(word), Some(268 | 269))
+}
+
+/// The number of the special register that `mfspr` reads
+fn read_register(word: u32) -> Option<u32> {
     let number = word >> 16 & 31 | word >> 6 & 0x3e0;
-    match word & 0xfc00_07fe {
-        0x7c00_02e6 => true,
-        0x7c00_02a6 => matches!(number, 22 | 268 | 269),
-        _ => false,
-    }
+    (word & 0xfc00_07fe == 0x7c00_02a6).then_some(number)
 }
 
 macro_rules! access {
@@ -94,6 +130,9 @@ impl Bus for Untouched<'_> {
         if self.is_memory(address) {
             let word = self.board.read_u32(address)?;
             if !reads_time(word) {
+                if read_register(word) == Some(DECREMENTER) {
+                    self.reads_decrementer.store(true, Relaxed);
+                }
                 return Ok(word);
             }
         }
@@ -170,7 +209,6 @@ mod tests {
         assert!(!waits(&[], |cpu| cpu.msr = 0));
         assert!(!waits(&[ADD_ONE], |_| {}));
         assert!(!waits(&[READ_TIME], |_| {}));
-        assert!(!waits(&[READ_DECREMENTER], |_| {}));
         // mfspr r5,268 and r5,269
         for half in [12, 13] {
             let word = 0x7c00_02a6 | 5 << 21 | half << 16 | 8 << 11;
@@ -178,6 +216,52 @@ mod tests {
         }
         // A device
         assert!(!waits(&[LOAD], |cpu| cpu.gpr[3] = 0x8000_0000));
+    }
+
+    /// `cmpwi r5,VALUE` and a branch over the next instruction if it is not less
+    fn if_less(value: i16) -> [u32; 2] {
+        [
+            11 << 26 | 5 << 16 | u32::from(value as u16),
+            16 << 26 | 4 << 21 | 8,
+        ]
+    }
+
+    /// `addi r6,r6,1`
+    const COUNT: u32 = 14 << 26 | 6 << 21 | 6 << 16 | 1;
+
+    #[test]
+    fn a_loop_may_look_whether_the_decrementer_is_below_zero() {
+        // As the idle loop of Mac OS X 10.3, with the value of an earlier round in r5
+        let waits_with = |least, decrementer: u32| {
+            let [compare, branch] = if_less(least);
+            let words = [READ_DECREMENTER, compare, branch, COUNT];
+            let board = Board::new(1 << 20);
+            for (at, word) in (LOOP..).step_by(4).zip(words) {
+                board.write_u32(at, word).unwrap();
+            }
+            let back = 18 << 26 | (-16i32 as u32 & 0x03ff_fffc);
+            board.write_u32(LOOP + 16, back).unwrap();
+            let mut cpu = Cpu::new(0);
+            (cpu.pc, cpu.msr) = (LOOP, msr::EE);
+            cpu.gpr[5] = decrementer.wrapping_add(30);
+            cpu.decrementer = decrementer;
+            waits_for_interrupt(&cpu, &board)
+        };
+        assert!(waits_with(-10, 5000));
+        assert!(waits_with(-10, 0));
+        // It is late already.
+        assert!(!waits_with(-10, -11i32 as u32));
+        // It does something 100 ticks before the interrupt.
+        assert!(!waits_with(100, 5000));
+        assert!(!waits_with(100, 50));
+        // The value goes into memory.
+        assert!(!waits(&[READ_DECREMENTER, STORE | 1 << 21], |cpu| cpu
+            .decrementer =
+            9));
+        // In no register afterwards
+        assert!(waits(&[READ_DECREMENTER, LOAD | 1 << 21], |cpu| cpu
+            .decrementer =
+            9));
     }
 
     /// The processor changes the page table then.

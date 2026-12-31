@@ -115,6 +115,7 @@ impl Stored {
 
     /// None if there is no file. No problem says what is in it.
     fn read(folder: &Path) -> Result<Option<Self>, String> {
+        refuse_link(folder)?;
         let path = folder.join(FILE);
         let file = match files::open_plain(&path, File::options().read(true)) {
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),

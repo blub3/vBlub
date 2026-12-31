@@ -38,7 +38,7 @@ use std::{
     io::{self, Write},
     path::{Path, PathBuf},
 };
-use vblub_control::REAL_DISK;
+use vblub_control::{REAL_DISK, files};
 use vblub_disk::{Access, BaseFormat, BaseName, DEVICE_CLUSTER_BITS, Device, Qcow2, Raw};
 
 /// Whether machines can get real disks here. On Linux, somebody tried it with one USB
@@ -182,6 +182,10 @@ impl Library {
             })?;
             let files = settings.disk_files().map(|file| entry.folder.join(file));
             places.extend(files);
+            // Nobody looks at what a stranger names, and their machine gets none of it.
+            if !self.is_theirs(&entry.folder) {
+                continue;
+            }
             places.push(settings.firmware.into());
             let others = [settings.dvd, settings.gpu_rom, settings.shared_folder];
             places.extend(others.into_iter().flatten().map(PathBuf::from));
@@ -229,7 +233,7 @@ impl OpenDisk {
 
     fn with(claim: &Claim, chosen: &ChosenDisk, disk: File) -> Result<Self, String> {
         let path = claim.folder.join(LAYER);
-        if claim.state().exists() {
+        if files::is_there(&claim.state()) {
             // Not through a link, which could lead to any file
             let is_file = path.symlink_metadata().map(|metadata| metadata.is_file());
             let is_file = is_file
@@ -253,7 +257,7 @@ impl OpenDisk {
 /// For somebody who does not have the disk any more, for example because the machine
 /// was moved to another computer
 fn way_out(claim: &Claim) -> String {
-    if claim.state().exists() {
+    if files::is_there(&claim.state()) {
         format!(
             "The saved machine needs this disk; without it, {}, which loses what the machine had \
              not written to its disks",
@@ -369,7 +373,7 @@ mod system {
 mod tests {
     use super::*;
     use crate::{
-        CloneKind,
+        CloneKind, KnownMachines, PreferencesFile, System,
         settings::{Disk, Settings},
     };
     use std::{env, process};
@@ -415,6 +419,40 @@ mod tests {
             let error = system::open(&disk, list, &Patience::default()).unwrap_err();
             assert!(error.contains(why), "{error}");
         }
+    }
+
+    /// Not even to find out on which disk it is
+    #[test]
+    fn nobody_looks_for_what_a_stranger_names() {
+        let folder = env::temp_dir().join(format!("vblub-own-places-{}", process::id()));
+        fs::create_dir(&folder).unwrap();
+        fs::write(folder.join("rom"), "rom").unwrap();
+        let library = Library::open(&folder.join("library")).unwrap();
+        // Complete paths also on Windows
+        let of = |owner: &str, name: &str| folder.join(owner).join(name);
+        let named = |owner, name| of(owner, name).to_str().unwrap().to_string();
+        let theirs = Settings {
+            gpu_rom: Some(named("theirs", "card")),
+            dvd: Some(named("theirs", "disc")),
+            ..Settings::new("Theirs".into(), System::MacOsX, named("theirs", "rom"))
+        };
+        library.create(&theirs, 1 << 20).unwrap();
+        // From now on, machines are told apart, and nobody knows the first one.
+        let file = PreferencesFile::in_folder(&folder.join("settings"));
+        let library = library.knowing(Some(KnownMachines::beside(&file)));
+        let firmware = library.keep_firmware(&folder.join("rom")).unwrap();
+        let mine = Settings {
+            dvd: Some(named("mine", "disc")),
+            ..Settings::new("Mine".into(), System::MacOsX, firmware)
+        };
+        library.create(&mine, 1 << 20).unwrap();
+        let places = library.own_places();
+        fs::remove_dir_all(&folder).unwrap();
+        let places = places.unwrap();
+        assert!(places.contains(&of("mine", "disc")), "{places:?}");
+        assert!(places.contains(&library.folder().join("machines/theirs/disk.qcow2")));
+        let is_named = |path: &PathBuf| path.starts_with(folder.join("theirs"));
+        assert!(!places.iter().any(is_named), "{places:?}");
     }
 
     /// Its memory knows what was on the disk, and nobody else has the disk.

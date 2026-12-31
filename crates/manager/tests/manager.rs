@@ -318,6 +318,10 @@ const TESTS: &[(&str, fn())] = &[
         "outside_a_large_version_has_its_time",
         outside_a_large_version_has_its_time,
     ),
+    (
+        "machines_off_at_the_last_moment_need_no_save",
+        machines_off_at_the_last_moment_need_no_save,
+    ),
     ("an_answer_counts_only_once", an_answer_counts_only_once),
     (
         "commands_lose_versions_only_on_purpose",
@@ -695,6 +699,11 @@ fn stand_in(arguments: &[String]) -> ExitCode {
         }
         let answer = match message.request {
             Request::Pause if has("cannot pause") => not_now,
+            Request::Pause if has("goes off at the pause") => {
+                event(Event::PoweredOff);
+                state = MachineState::Off;
+                not_now
+            }
             Request::Pause if state == MachineState::Running => {
                 state = MachineState::Paused;
                 stop_typing(&mut types);
@@ -1675,6 +1684,29 @@ fn outside_a_large_version_has_its_time() {
         asks || entry.rescued().is_some(),
         "killed with the only version"
     );
+}
+
+/// The guest switches the machine off after the last look and before the order to save.
+fn machines_off_at_the_last_moment_need_no_save() {
+    let folder = Folder::new("last-moment");
+    let library = folder.library();
+    let entry = folder.machine("goes off at the pause");
+    let mut running = start(&library, &entry).unwrap();
+    assert_eq!(running.state(), MachineState::Running);
+    running.save().unwrap();
+    assert_eq!(running.state(), MachineState::Off);
+    drop(running);
+    assert_eq!(library.condition(&entry), Ok(Condition::Off));
+
+    // What it holds is still asked about.
+    let folder = Folder::new("last-moment-version");
+    let library = folder.library();
+    let entry = folder.machine("keeps a version, goes off at the pause");
+    let mut running = start(&library, &entry).unwrap();
+    assert_refused(running.save(), "“Letter");
+    assert!(!running.only_here().files.is_empty());
+    running.give_up_versions();
+    running.power_off().unwrap();
 }
 
 /// The answer was for this save, which the machine refused before it heard of the answer.

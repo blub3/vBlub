@@ -67,10 +67,16 @@ impl Library {
             let settings = entry.settings.as_ref().ok()?;
             fs::canonicalize(settings.shared_folder.as_ref()?).ok()
         };
+        let named = |entry: &Entry| entry.settings.as_ref().ok()?.shared_folder.clone();
         let folder = folder_of(entry).ok_or("the shared folder is not there")?;
         let all = self.list()?;
         for (other, condition) in all.iter().zip(self.conditions(&all)?) {
-            if condition == Condition::InUse && folder_of(other).as_ref() == Some(&folder) {
+            // Nobody looks for what a stranger names, but it can be the same path.
+            let is_same = || {
+                named(other) == named(entry)
+                    || (self.is_theirs(&other.folder) && folder_of(other).as_ref() == Some(&folder))
+            };
+            if condition == Condition::InUse && is_same() {
                 let name = other.settings.as_ref().map_or(&other.id, |own| &own.name);
                 return Err(format!(
                     "{name} is on and uses this folder: shut it down first"

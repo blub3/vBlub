@@ -1339,25 +1339,34 @@ fn clip_planes_hide_what_is_behind_them() {
     assert_eq!(ignored([w; 4]), [""; 0]);
 }
 
-/// The largest textures that a guest can ask for. Nobody may reserve that much, and
-/// `too_large_draws_are_refused` in `radeon-vulkan` has the same numbers.
+/// The numbers have room for 32768 by 32768, and to read a few of those takes seconds. Each
+/// draw also has a limit, see `too_large_draws_are_refused` in `radeon-vulkan`.
 #[test]
-fn sizes_of_textures_have_no_limit_here() {
+fn textures_have_a_largest_size() {
     let textured = || textured(FULL, FULL);
     let again = |change: Vec<u32>| {
         let mut commands = textured();
         // The same rectangle once more, with the change before it
         let at = commands.len() - operation(0x29, &[0; 2 + 4 * 12]).len();
         commands.splice(at..at, change);
-        draw(&[commands]).textures[0]
+        let mut board = TestBoard::default();
+        Card::default().run(&[setup(), commands].concat(), &mut board);
+        board
     };
     // Sizes as powers of two, and all levels
-    let texture = again(set(0x1c54, &[0x110f_0000, 0xff46]));
+    let sized = |sizes: u32| again(set(0x1c54, &[0x110b_0000, sizes << 8 | 0x46]));
+    let texture = sized(0xbb).draw().textures.remove(0);
     let sizes = (texture.width, texture.height, texture.levels);
-    assert_eq!(sizes, (1 << 15, 1 << 15, 16));
-    assert!((4 << 30..6 << 30).contains(&texture.size()));
+    assert_eq!(sizes, (2048, 2048, 12));
+    let refused = DrawError::Unsupported("textures this large (PP_TXFORMAT)");
+    for sizes in [0x0c, 0xc0, 0xff] {
+        assert_eq!(sized(sizes).error(), refused);
+    }
+    // A unit that is off can have any.
+    let off = [set(0x1c54, &[0x110f_0000, 0xff46]), set(r::PP_CNTL, &[0])].concat();
+    assert_eq!(again(off).draw().textures, []);
     // Of any size, with the longest lines
-    let texture = again(set(0x1d04, &[!0, !0]));
+    let texture = again(set(0x1d04, &[!0, !0])).draw().textures.remove(0);
     let sizes = (texture.width, texture.height, texture.pitch);
     assert_eq!(sizes, (2048, 2048, Some(4096)));
     assert_eq!(texture.size(), 32 << 20);

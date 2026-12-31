@@ -614,8 +614,14 @@ impl Parts {
             }
             return;
         }
-        let height = rect.size[1] as i32;
+        if setup.columns(&rect).is_empty() {
+            return;
+        }
         // Only what is visible, as the rest may be a lot
+        let mut height = rect.size[1] as i32;
+        if setup.source == Source::Memory {
+            height = height.min(setup.source_clip[1] - rect.source[1]).max(0);
+        }
         let first = (setup.clip[1] - rect.to[1]).clamp(0, height);
         let end = (setup.clip[3] - rect.to[1]).clamp(first, height);
         if self.offer_copy(setup, &rect, first..end, host) {

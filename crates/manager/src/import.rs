@@ -75,7 +75,7 @@ fn open(path: &Path) -> Result<(Source, DiskImage), String> {
     if !metadata.is_file() {
         return refuse("is not a file with the image of a disk");
     }
-    let file = images::open(path, Access::Read)?;
+    let file = images::open_chosen(path)?;
     images::refuse_saved(path)?;
     let mut source = Source::open(file).map_err(images::unusable(path))?;
     let contents = source.contents();

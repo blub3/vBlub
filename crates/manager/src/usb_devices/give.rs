@@ -225,7 +225,7 @@ pub(super) fn name_machines(
 ) -> Result<UsbDevices, String> {
     for entry in library.list()? {
         // That of a machine that nobody uses is an old one.
-        let is_there = entry.folder.join(RECORD).exists();
+        let is_there = !entry.is_link() && files::is_there(&entry.folder.join(RECORD));
         if !is_there || condition_of(&entry) != Condition::InUse {
             continue;
         }

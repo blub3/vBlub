@@ -49,12 +49,15 @@ Leopard, on Linux Mint with Cinnamon. Not tried with Mac OS 9, another desktop o
 
 ## Plans
 
-- **1.0:** what the beta still shows. **After it:** more speed, two processors at the same time, and more 3D games.
-- **Version 2.0:** a catalogue of Apple's Macs with the options they were sold with: the other G4 models, the G3 Macs from the
-  first iMac on, and the G5. Also a dark appearance, and starting a Mac from its old hard disk on an adapter.
-- **Version 2.1:** vBlub Tools, programs inside the guest: the resolution follows the window, a common clipboard, files by drag
+- **1.0:** what the beta still shows.
+- **Version 2.0:** a catalogue of Apple's Macs with the options they were sold with, those with a G4 and those with a G3 from the
+  first iMac on. Those with a graphics chip by ATI on the board get that. Also a dark appearance, and starting a Mac from its
+  old hard disk on an adapter.
+- **Version 2.1:** the graphics chips by NVIDIA that other Macs had, if a trial shows that it is possible, and more of the real sound chips.
+- **Version 2.2:** the Macs with a G5.
+- **Version 2.3:** vBlub Tools, programs inside the guest: the resolution follows the window, a common clipboard, files by drag
   and drop, a clean shutdown, as far as each system allows it.
-- **Version 2.2:** Voodoo cards by 3dfx, as far as they existed for Macs.
+- **Version 2.4:** Voodoo cards by 3dfx, as far as they existed for Macs.
 - **Version 2.5:** the older Macs with a 601, 603, 604 or early G3. They need the ROM of such a Mac, which you supply.
 - **Version 3.0, an idea:** PCs, where you start with the processor.
 

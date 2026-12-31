@@ -17,7 +17,9 @@
 use crate::{
     Abilities, ChosenDisk, Entry, Library, Network, PreferencesFile, Settings, assistants,
     folder_number, included_firmware,
-    library::{Claim, StartFrom, cannot, claim_folder, read_settings, text, write_settings},
+    library::{
+        Claim, StartFrom, cannot, claim_folder, read_settings, refuse_link, text, write_settings,
+    },
     run, snapshots, viewers,
 };
 use serde::{Deserialize, Serialize};
@@ -67,8 +69,8 @@ pub enum Want {
     Machines(String),
     /// Ports of this computer
     Reach(Vec<u16>),
-    /// The ROM of a graphics card on another computer. One on this computer does no harm: a
-    /// file that is no such ROM is refused.
+    /// The ROM of a graphics card on another computer, or behind a link that can lead there.
+    /// Another one on this computer does no harm: a file that is no such ROM is refused.
     CardRom(String),
     /// Ports of this computer that lead to the machine
     Forwards {
@@ -130,9 +132,11 @@ impl Want {
             }),
             // The person chose it, or it had the right name before their folder got another.
             Self::Unclear(path) => any(&|one| match one {
-                Self::Folder(it) | Self::Disc(it) | Self::Firmware(it) | Self::Unclear(it) => {
-                    it == path
-                }
+                Self::Folder(it)
+                | Self::Disc(it)
+                | Self::Firmware(it)
+                | Self::CardRom(it)
+                | Self::Unclear(it) => it == path,
                 _ => false,
             }),
             Self::Assistants(may) => {
@@ -330,6 +334,8 @@ struct Known {
 
 impl Known {
     fn new(folder: &Path) -> Result<Self, String> {
+        // Nobody follows one, see `Library::list`.
+        refuse_link(folder)?;
         let path = fs::canonicalize(folder).map_err(cannot("read", folder))?;
         let metadata = fs::symlink_metadata(&path).map_err(cannot("read", &path))?;
         let created = metadata.created().ok();
@@ -800,7 +806,7 @@ impl KnownMachines {
         }
         let without = |settings: &Settings| Settings {
             firmware: firmware.clone(),
-            ..without(settings, known.disc.as_deref())
+            ..without(library, settings, known.disc.as_deref())
         };
         snapshots::change_settings(&entry.folder, without)?;
         viewers::forget(&entry.folder)?;
@@ -968,7 +974,7 @@ impl KnownMachines {
         // The yes was for the machine that it was. This start has no shared folder anyway,
         // and a later one only after `accept`, which does not go on without this.
         _ = self.forbid_writing(&claim.folder);
-        let new = without(&settings, known.disc.as_deref());
+        let new = without(&library, &settings, known.disc.as_deref());
         let needs = [
             settings.dvd.as_ref().filter(|_| new.dvd.is_none()).cloned(),
             settings.real_disk.as_ref().map(ToString::to_string),
@@ -1014,9 +1020,10 @@ fn look_up(folder: &Path) -> Result<(Library, Entry), String> {
 
 /// Whether a path leads to another computer, for Windows. Opening it is enough to tell that
 /// computer who the person is.
-fn is_remote(path: &str) -> bool {
-    let mut start = path.chars().map(|c| if c == '/' { '\\' } else { c });
-    [start.next(), start.next()] == [Some('\\'); 2]
+pub(crate) fn is_remote(path: &str) -> bool {
+    let path = path.replace('/', r"\");
+    // The second is how Windows itself writes paths, with all that the first can have.
+    [r"\\", r"\??\"].iter().any(|start| path.starts_with(start))
 }
 
 /// As `vblub` calls them in a saved machine
@@ -1231,13 +1238,16 @@ fn wants_in(library: &Library, settings: &Settings, own_disc: Option<&str>) -> V
         });
     }
     let rom = settings.gpu_rom.clone();
-    wants.extend(rom.filter(|rom| is_remote(rom)).map(Want::CardRom));
+    let rom = rom.filter(|rom| can_be_remote(library, rom));
+    wants.extend(rom.map(Want::CardRom));
     if !is_kept(library, &settings.firmware) {
         wants.push(Want::Firmware(settings.firmware.clone()));
     }
     let mut more = vec![];
     for want in &wants {
-        if let Want::Folder(path) | Want::Disc(path) | Want::Firmware(path) = want {
+        if let Want::Folder(path) | Want::Disc(path) | Want::Firmware(path) | Want::CardRom(path) =
+            want
+        {
             more.extend(links(library, path));
             more.extend(is_unclear(library, path).then(|| Want::Unclear(path.clone())));
         }
@@ -1246,8 +1256,14 @@ fn wants_in(library: &Library, settings: &Settings, own_disc: Option<&str>) -> V
     wants
 }
 
+/// Whether a path leads to another computer, or goes through something in the folder of a
+/// machine that could lead there
+fn can_be_remote(library: &Library, path: &str) -> bool {
+    is_remote(path) || is_unclear(library, path) || !links(library, path).is_empty()
+}
+
 /// The settings without everything that [`Want`] has, except for the firmware
-fn without(settings: &Settings, own_disc: Option<&str>) -> Settings {
+fn without(library: &Library, settings: &Settings, own_disc: Option<&str>) -> Settings {
     let network = match settings.network {
         Network::None => Network::None,
         _ => Network::Isolated,
@@ -1262,7 +1278,7 @@ fn without(settings: &Settings, own_disc: Option<&str>) -> Settings {
         shared_network: None,
         real_disk: None,
         dvd: disc.filter(|disc| Some(&**disc) == own_disc),
-        gpu_rom: rom.filter(|rom| !is_remote(rom)),
+        gpu_rom: rom.filter(|rom| !can_be_remote(library, rom)),
         ..settings.clone()
     }
 }
@@ -1386,7 +1402,13 @@ mod tests {
 
     #[test]
     fn paths_to_other_computers_are_seen() {
-        for path in [r"\\server\share\rom", "//server/share/rom", r"\/server\rom"] {
+        for path in [
+            r"\\server\share\rom",
+            "//server/share/rom",
+            r"\/server\rom",
+            r"\\?\UNC\server\share\rom",
+            r"\??\UNC\server\share\rom",
+        ] {
             assert!(is_remote(path), "{path}");
         }
         for path in ["/roms/rom", r"C:\roms\rom", "", "/"] {

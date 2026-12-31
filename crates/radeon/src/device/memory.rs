@@ -88,6 +88,10 @@ static VERSION: AtomicU64 = AtomicU64::new(1);
 /// The next one for [`Memory::contents_version`]. All cards share it, too.
 static CONTENTS: AtomicU64 = AtomicU64::new(0);
 
+/// As many bytes of textures are a unit of work. A new texture with 256 by 256 is about a
+/// tenth of a draw then, and one go can have about 128 MB.
+const BYTES_OF_WORK: u64 = 64;
+
 pub struct Memory {
     /// Shared with the machine, whose processors use it without asking the card
     cells: Arc<Ram>,
@@ -108,6 +112,8 @@ pub struct Memory {
     contents: Cell<u64>,
     /// The version when addresses last changed their meaning
     moved: Cell<u64>,
+    /// See [`note_work`](Self::note_work)
+    work: Cell<u32>,
 }
 
 /// What the registers say about addresses
@@ -183,6 +189,7 @@ impl Memory {
             is_stricter: Cell::new(false),
             contents: Cell::new(CONTENTS.fetch_add(1, Relaxed)),
             moved: Cell::new(VERSION.load(Relaxed)),
+            work: Cell::new(0),
         };
         memory.release();
         memory
@@ -194,6 +201,19 @@ impl Memory {
     /// depend on whether they come before or after such a write.
     pub fn contents_version(&self) -> u64 {
         self.contents.get()
+    }
+
+    /// Whoever draws had to handle so many bytes of textures for it, which takes longer than
+    /// the commands and pixels let expect. Everything else of the machine waits meanwhile,
+    /// so there must be a break after a while.
+    pub fn note_work(&self, bytes: u64) {
+        let work = u32::try_from(bytes / BYTES_OF_WORK).unwrap_or(u32::MAX);
+        self.work.set(self.work.get().saturating_add(work));
+    }
+
+    /// The work since the last call, in the units of the ring
+    pub(super) fn take_work(&self) -> u32 {
+        self.work.take()
     }
 
     /// To call when bytes, or what addresses mean, may have changed
@@ -772,6 +792,8 @@ impl State for Memory {
             is_stricter: _,
             contents: _,
             moved: _,
+            // Belongs to a go that has ended.
+            work: _,
         } = self;
         to.section("radeon memory", 1, |to| to.count(*bytes as usize));
     }

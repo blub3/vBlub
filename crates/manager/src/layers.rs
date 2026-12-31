@@ -16,7 +16,7 @@
 
 use crate::{
     images,
-    library::{Claim, cannot, text},
+    library::{Claim, cannot, refuse_link, text},
     run,
     settings::{Disk, Settings},
     snapshots,
@@ -113,6 +113,7 @@ impl List {
     }
 
     fn read(folder: &Path) -> Result<Self, String> {
+        refuse_link(folder)?;
         let path = folder.join(LIST);
         let json = match files::read_plain(&path, MAX_LIST) {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
@@ -256,7 +257,7 @@ pub(crate) fn read_number(path: &Path) -> Result<Option<String>, String> {
 
 pub(crate) fn remove_number(path: &Path) -> Result<(), String> {
     let file = run::number_file(path)?;
-    match file.exists() {
+    match files::is_there(&file) {
         true => remove(&file),
         false => Ok(()),
     }
@@ -365,7 +366,9 @@ pub fn recover(folder: &Path, settings: &Settings) -> Result<(), String> {
         // Half of a new file, which can be large, or the number of a layer that
         // is gone
         let layer = name.strip_suffix(".saved");
-        if name.ends_with(".new") || layer.is_some_and(|layer| !folder.join(layer).exists()) {
+        if name.ends_with(".new")
+            || layer.is_some_and(|layer| !files::is_there(&folder.join(layer)))
+        {
             remove(&folder.join(name))?;
         }
     }
@@ -378,16 +381,20 @@ pub fn recover(folder: &Path, settings: &Settings) -> Result<(), String> {
     let new = if is_second { second } else { first }.expect("it has a file");
     let (old_path, new_path) = (folder.join(&disk), folder.join(new));
     let layer_path = folder.join(&layer);
-    let is_linked = new_path.exists() && below(folder, new)?.last() == Some(&layer);
+    let is_linked = files::is_there(&new_path) && below(folder, new)?.last() == Some(&layer);
     if settings.disk_at(is_second) == Disk::Growing && is_linked {
         if disk != new {
             // The only name of the contents must not go.
-            layer_path.metadata().map_err(cannot("read", &layer_path))?;
+            layer_path
+                .symlink_metadata()
+                .map_err(cannot("read", &layer_path))?;
             remove_layer(&old_path)?;
         }
     } else {
         // The disk is still the old one.
-        old_path.metadata().map_err(cannot("read", &old_path))?;
+        old_path
+            .symlink_metadata()
+            .map_err(cannot("read", &old_path))?;
         if disk != new {
             remove_number(&new_path)?;
             if is_linked {
@@ -421,7 +428,7 @@ pub fn check(folder: &Path, settings: &Settings) -> Result<(), String> {
     // First, because a changed one may not even be readable.
     for (layer, old) in &list.layers {
         let path = folder.join(layer);
-        if path.exists() && record(&path)? != *old {
+        if files::is_there(&path) && record(&path)? != *old {
             return Err(format!(
                 "{} is not as it was when it was frozen. The disk above it does not fit to it any \
                  more, so the machine cannot be used until the old file is back, for example from \
@@ -466,7 +473,7 @@ pub fn unused(folder: &Path, settings: &Settings) -> Result<Vec<String>, String>
 /// in `place`.
 pub fn remove_shared(folder: &Path, settings: &Settings, place: &Path) -> Result<(), String> {
     let mut unused = unused(folder, settings)?;
-    unused.retain(|layer| place.join(layer).exists());
+    unused.retain(|layer| files::is_there(&place.join(layer)));
     for layer in &unused {
         remove_layer(&folder.join(layer))?;
     }
@@ -545,7 +552,7 @@ fn finish_replacing(folder: &Path) -> Result<(), String> {
     if let Some(layer) = list.replacing.take() {
         let path = folder.join(&layer);
         let new = PathBuf::from(files::new_file(&text(&path)?));
-        if new.exists() {
+        if files::is_there(&new) {
             // Windows does not replace files that can only be read.
             remove(&path)?;
             step()?;

@@ -59,7 +59,7 @@ use std::{
 use usage::Meter;
 use vblub_control::{
     CommandKey, Protection,
-    files::{Reserved, number_file, number_file_in},
+    files::{self, MAX_ROM_FILE, Reserved, number_file, number_file_in},
     graphics, orders,
     terminal::SerialText,
 };
@@ -729,6 +729,11 @@ fn parse(arguments: impl Iterator<Item = String>) -> Result<Options, String> {
 
 /// Opens and locks a drive image.
 fn open_image(path: &str, writable: bool) -> Result<File, String> {
+    // It would wait for its other side. A drive of the host is fine.
+    #[cfg(unix)]
+    if fs::metadata(path).is_ok_and(|it| std::os::unix::fs::FileTypeExt::is_fifo(&it.file_type())) {
+        return Err(format!("{path} is a pipe, not an image"));
+    }
     let mut options = File::options();
     let file = options.read(true).write(writable).open(path);
     let file = file.map_err(|error| format!("cannot open {path}: {error}"))?;
@@ -1091,12 +1096,13 @@ fn build(
     let locks = replaced
         .map(|path| saved::reserve(path))
         .collect::<Result<_, _>>()?;
-    let firmware = fs::read(&options.firmware)
+    let firmware = files::read_file(Path::new(&options.firmware), MAX_ROM_FILE)
         .map_err(|error| format!("cannot read {}: {error}", options.firmware))?;
     let ram = options.memory << 20;
     let has_radeon = options.gpu_rom.is_some();
     let machine = if let Some(path) = &options.gpu_rom {
-        let rom = fs::read(path).map_err(|error| format!("cannot read {path}: {error}"))?;
+        let rom = files::read_file(Path::new(path), MAX_ROM_FILE)
+            .map_err(|error| format!("cannot read {path}: {error}"))?;
         let rom = CardRom::new(rom).map_err(|error| format!("{path}: {error}"))?;
         Machine::with_radeon(ram, &firmware, rom)
     } else {
